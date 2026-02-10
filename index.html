@@ -1,0 +1,1911 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2025年影视行业全景可视化报告 - AI增强版</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Babel for JSX compilation -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- html2canvas for Screenshot -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    
+    <!-- Custom Styles -->
+    <style>
+        body { font-family: 'Inter', system-ui, sans-serif; }
+        /* 隐藏滚动条但保留功能 */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+        .recharts-wrapper { font-family: sans-serif; }
+        
+        /* 消息气泡动画 */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .message-bubble { animation: fadeIn 0.3s ease-out forwards; }
+        
+        /* Markdown 简易样式 */
+        .prose p { margin-bottom: 0.5em; }
+        .prose strong { color: #34d399; font-weight: 700; }
+        .prose ul { list-style-type: disc; padding-left: 1.2em; margin-bottom: 0.5em; }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-200 antialiased">
+    <div id="root" class="min-h-screen"></div>
+
+    <!-- Application Logic -->
+    <script type="text/babel" data-type="module">
+        import React, { useState, useEffect, useRef } from 'https://esm.sh/react@18.3.1';
+        import { createRoot } from 'https://esm.sh/react-dom@18.3.1/client';
+        import { 
+            BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, 
+            PieChart, Pie, Cell, LineChart, Line, AreaChart, Area, RadarChart, Radar, PolarGrid, PolarAngleAxis, PolarRadiusAxis,
+            ComposedChart, ScatterChart, Scatter, ZAxis
+        } from 'https://esm.sh/recharts@2.12.0?deps=react@18.3.1,react-dom@18.3.1';
+        import { 
+            TrendingUp, Users, Film, Smartphone, DollarSign, 
+            Activity, Award, Zap, PieChart as PieIcon, ArrowUpRight, ArrowDownRight, Download, FileText,
+            MonitorPlay, Tv, Wifi, Coins, Megaphone, ShoppingBag,
+            Clock, Globe, ShieldCheck, Layers, ArrowRight, Lock, 
+            Database, BookOpen, Target, AlertTriangle, Crosshair, CreditCard, UserPlus, UserCheck, Heart,
+            MapPin, Building2, Ticket, Hourglass, Repeat, Shuffle, Moon, Wallet, Gem, PlayCircle,
+            BrainCircuit, Sparkles, MessageCircle, Star, Coffee, Sofa, TrainFront, Laptop, Crown, Flame,
+            FlaskConical, Smile, Frown, Lightbulb, TrendingDown, Scale, GraduationCap, MessageSquare, Clapperboard,
+            Timer, Anchor, Sword, Telescope, Flag, HeartHandshake, Cpu, Rocket, Search, Server, Share2, ThumbsUp, GitMerge,
+            BookMarked, User, Link2, Camera, Copy, Bot, Send, Key, RefreshCw
+        } from 'https://esm.sh/lucide-react@0.344.0?deps=react@18.3.1';
+
+        // --- 数据源 (全量数据，作为AI上下文) ---
+        const ALL_DATA_CONTEXT = {
+            macro: [
+                { name: '微短剧', value: 677.9, growth: 34.4, color: '#ec4899' }, 
+                { name: '院线电影', value: 518.3, growth: 21.95, color: '#3b82f6' }, 
+                { name: '长剧集', value: 300, growth: 4, color: '#8b5cf6' }, 
+                { name: '漫剧', value: 224, growth: 270, color: '#f59e0b' }, 
+                { name: '中剧', value: 57.5, growth: 45, color: '#10b981' }, 
+                { name: '网络电影', value: 40, growth: -17.5, color: '#64748b' }, 
+            ],
+            user: [
+                { title: '精品中剧用户', tag: '高价值', core: '20-39岁 女性 (62%)', value: '高粘性 / 长期付费' },
+                { title: '精品微短剧用户', tag: '高通过率', core: '30岁+ 下沉市场主力', value: '高ROI / 快速回款' }
+            ],
+            monetization: [
+                { category: '微短剧', payRate: '12% (IAP)', arpu: '15元/月', insight: '付费率低但广告变现强' },
+                { category: '院线电影', payRate: '100%', arpu: '442元/年', insight: '一锤子买卖，依赖口碑' },
+                { category: '长剧集', payRate: '28%', arpu: '23元/月', insight: '会员订阅最稳定' }
+            ],
+            future: "2026预测：中国式科幻/历史正剧爆发；温暖治愈系成为'电子布洛芬'；互动剧/AI原生剧开辟增量。"
+        };
+
+        // --- 原有数据定义 ---
+        const macroData = ALL_DATA_CONTEXT.macro;
+        
+        const economicData = [
+            { indicator: '人均文教娱乐支出', value2024: 2900, value2025: 3200, unit: '元', change: '+10.3%', impact: '线下娱乐复苏利好电影', icon: ShoppingBag, trend: 'up' },
+            { indicator: '视频广告市场占比', value2024: 35.2, value2025: 38.5, unit: '%', change: '+3.3pp', impact: '微短剧IAA模式受益', icon: Megaphone, trend: 'up' },
+            { indicator: '影视投融资总额', value2024: 420, value2025: 280, unit: '亿元', change: '-33.3%', impact: '传统制作承压，技术受宠', icon: Coins, trend: 'down' },
+            { indicator: '5G用户渗透率', value2024: 78, value2025: 85, unit: '%', change: '+7pp', impact: '移动端高清体验提升', icon: Wifi, trend: 'up' }
+        ];
+
+        const policyData = [
+            { dimension: '电影剧本备案周期', status2024: '平均45天', status2025: '缩短至30天', impact: '效率提升，通过率下降', icon: Clock, color: 'blue' },
+            { dimension: '微短剧审核机制', status2024: '无专门规定', status2025: '分类分层审核', impact: '规范化但增加合规成本', icon: ShieldCheck, color: 'amber' },
+            { dimension: '重点题材补贴比例', status2024: '最高25%', status2025: '最高30%', impact: '强化政策引导', icon: Coins, color: 'green' },
+            { dimension: '文化出海税收优惠', status2024: '减免15%', status2025: '减免25%', impact: '激励国际化布局', icon: Globe, color: 'purple' },
+            { dimension: '集数限制', status2024: '40集上限', status2025: '取消限制', impact: '创作灵活性提升', icon: Layers, color: 'indigo' }
+        ];
+
+        const segmentDetails = [
+            { name: '微短剧', scale: '677.9亿元', growth: '+34.40%', metric: '用户6.62亿，月产3000部+', trend: '爆发增长，规模超电影', icon: Smartphone, colorTheme: 'pink', trendType: 'up' },
+            { name: '院线电影', scale: '518.32亿元', growth: '+21.95%', metric: '观影人次12.38亿', trend: '强劲复苏，未达历史峰值', icon: Film, colorTheme: 'blue', trendType: 'up' },
+            { name: '漫剧', scale: '200-248亿元', growth: '+270%', metric: '月产能突破100部', trend: '技术驱动，成本革命', icon: Zap, colorTheme: 'amber', trendType: 'up' },
+            { name: '长剧集', scale: '280-320亿元', growth: '+3%至+5%', metric: '播放量同比-20%', trend: '增长放缓，结构调整', icon: Tv, colorTheme: 'purple', trendType: 'flat' },
+            { name: '中剧', scale: '50-65亿元', growth: '+45%以上', metric: '首批备案项目启动', trend: '新兴赛道，政策红利', icon: Award, colorTheme: 'green', trendType: 'up' },
+            { name: '网络电影', scale: '35-45亿元', growth: '-15%至-20%', metric: '全年仅3部破千万', trend: '深度低迷，腰部塌陷', icon: MonitorPlay, colorTheme: 'slate', trendType: 'down' }
+        ];
+
+        const concentrationData = [
+            { name: '院线电影', cr10: '68.5% (票房)', cr3: '约28% (出品方)', selfProduced: 'N/A', trend: '头部效应加剧，单片垄断', icon: Film, color: 'blue' },
+            { name: '网络电影', cr10: '约75% (分账)', cr3: '约55% (平台)', selfProduced: '85%+', trend: '高度集中，平台主导', icon: MonitorPlay, color: 'slate' },
+            { name: '长剧集', cr10: '约45% (播放量)', cr3: '约62% (平台)', selfProduced: '68%', trend: '平台垄断强化', icon: Tv, color: 'purple' },
+            { name: '微短剧', cr10: '78% (用户时长)', cr3: '约65% (平台)', selfProduced: '52%', trend: '快速集中，寡头形成', icon: Smartphone, color: 'pink' },
+            { name: '中剧', cr10: '约60% (播放量)', cr3: '约70% (平台)', selfProduced: '75%+', trend: '平台高度控制', icon: Award, color: 'green' }
+        ];
+
+        const supplyStats = [
+            { name: '院线电影', count: 580, prev: 612, change: -5.2, tag: '减量提质', desc: '单片均收 6945万 → 8937万', icon: Film, color: 'blue' },
+            { name: '网络电影', count: 800, prev: 2800, change: -71, tag: '深度低迷', desc: '精品率 3.2% → 8.5%', icon: MonitorPlay, color: 'slate' },
+            { name: '微短剧', count: 28000, prev: 15000, change: 86, tag: '供给爆炸', desc: '供需失衡，消费占比<10%', icon: Smartphone, color: 'pink' },
+        ];
+
+        const genreComparisonData = [
+            { name: '动画/奇幻', 院线电影: 48.6, 微短剧: 8, 长剧集: 12, trend: '电影大幅上升' },
+            { name: '甜宠/爱情', 院线电影: 12, 微短剧: 32, 长剧集: 25, trend: '微短剧下降' },
+            { name: '悬疑/刑侦', 院线电影: 15, 微短剧: 22, 长剧集: 18, trend: '全赛道上升' },
+            { name: '古装/历史', 院线电影: 8, 微短剧: 15, 长剧集: 30, trend: '长剧集回暖' },
+            { name: '主旋律/现实', 院线电影: 25, 微短剧: 5, 长剧集: 20, trend: '电影稳定' },
+        ];
+
+        const ipAnalysisData = [
+            { name: '院线电影', ipShare: 35, successRate: 28, originalSuccess: 15, label: 'IP赋能显著' },
+            { name: '微短剧', ipShare: 75, successRate: 12, originalSuccess: 23, label: 'IP效率倒挂' },
+            { name: '长剧集', ipShare: 65, successRate: 45, originalSuccess: 30, label: '古装IP主导' }, 
+        ];
+
+        const genderDetailedData = [
+            { name: '长剧集', female: 70, male: 30, color: '#8b5cf6', note: '女性主导，悬疑类吸引男性' }, 
+            { name: '微短剧(红果)', female: 68, male: 32, color: '#f472b6', note: '极致年轻化，激励男频' }, 
+            { name: '院线电影', female: 60, male: 40, color: '#3b82f6', note: '硬核题材拉动男性回流' }, 
+            { name: '微短剧(整体)', female: 52, male: 48, color: '#ec4899', note: '结构均衡，TGI差异大' }, 
+            { name: '网络电影', female: 40, male: 60, color: '#64748b', note: '动作/科幻主导' }, 
+        ];
+
+        const tgiData = [
+            { name: '女性', value: 159, fill: '#ec4899' },
+            { name: '男性', value: 71, fill: '#3b82f6' }
+        ];
+
+        const ageProfileData = [
+            { name: '微短剧(整体)', core: '25-34岁 (46%)', secondary: '19-24岁 (24%)', desc: '40岁以下超50%，付费端"一老一小"双增长', icon: Smartphone, color: 'pink' },
+            { name: '院线电影', core: '25-39岁 (45%)', secondary: '24岁以下 (15%)', desc: '新观众中30%为24岁以下，拉新能力强', icon: Film, color: 'blue' },
+            { name: '长剧集', core: '30-49岁 (55%)', secondary: '20-29岁', desc: '用户结构最成熟，追剧门槛高', icon: Tv, color: 'purple' },
+            { name: '网络电影', core: '18-29岁', secondary: '30-39岁', desc: '年轻男性为主', icon: MonitorPlay, color: 'slate' },
+        ];
+
+        const strategicUserSegments = [
+            { title: '精品中剧用户', tag: '高价值 · 口碑驱动', core: '20-39岁 女性 (62%)', traits: ['高学历/高收入', '看重豆瓣/知乎评分', '热衷二创/深度讨论'], value: '高粘性 / 长期付费', icon: Award, color: 'emerald' },
+            { title: '精品微短剧用户', tag: '高通过率 · 情绪付费', core: '30岁+ 下沉市场主力', traits: ['三线及以下高渗透', '冲动型/碎片化消费', '卡点付费/即时爽感'], value: '高ROI / 快速回款', icon: Zap, color: 'pink' }
+        ];
+
+        const cityTierData = [
+            { name: '院线电影', label: '下沉引擎', primary: '三四线城市', value: 47, desc: '从2019年38%升至47%，《哪吒》三四线贡献率达52%。', color: 'blue', icon: Ticket },
+            { name: '微短剧', label: '极致下沉', primary: '三线及以下', value: 35, desc: '时长高于一二线20%。"时间充裕+价格敏感"适配IAA模式。', color: 'pink', icon: Clock },
+            { name: '长剧集', label: '高线坚守', primary: '一二线城市', value: 60, desc: '付费能力强但增速放缓，正通过"剧场模式"挖掘下沉潜力。', color: 'purple', icon: Building2 }
+        ];
+
+        const consumptionFreqData = [
+            { name: '院线电影', value: 5.2, unit: '次/年', desc: '8%用户贡献35%票房 (高频核心)' },
+            { name: '长剧集', value: 10, unit: '部/年', desc: '深度沉浸 (单部~30小时)' },
+            { name: '微短剧', value: 200, unit: '部/年', desc: '碎片化狂欢 (日均15-25集)' },
+        ];
+
+        const microTimeSlotData = [
+            { name: '早高峰(7-9)', value: 15, fill: '#cbd5e1' },
+            { name: '午休(12-14)', value: 20, fill: '#94a3b8' },
+            { name: '晚间(20-24)', value: 35, fill: '#ec4899' },
+            { name: '睡前(0-2)', value: 18, fill: '#db2777' },
+            { name: '其他', value: 12, fill: '#475569' },
+        ];
+
+        const crossConsumptionData = [
+            { name: '替代效应 (微短剧用户看长视频)', y2024: 68, y2025: 52 },
+            { name: '补充效应 (电影用户看微短剧)', y2024: 35, y2025: 48 },
+        ];
+
+        const monetizationData = [
+            { category: '微短剧', payRate: 12, arpuMonthly: 15, arpuDesc: 'IAA模式ARPU约29元', conversionFlow: '完整观看 → 付费(IAP)', retention: '60% 内容复购', loyalty: '35% 平台忠诚', insight: '付费率低(12%)但广告变现强，需平衡IAA/IAP', icon: Smartphone, color: 'pink', payRateLabel: 'IAP付费率' },
+            { category: '院线电影', payRate: 100, arpuYearly: 442, arpuDesc: '年均ARPU (高客单价)', conversionFlow: '兴趣激发 → 购票决策', retention: '45% 观众复购', loyalty: '18% 影片二刷', insight: '决策门槛最高，极度依赖口碑爆发', icon: Film, color: 'blue', payRateLabel: '购票转化' },
+            { category: '长剧集', payRate: 28, arpuMonthly: 23, arpuDesc: '月均ARPU (会员订阅)', conversionFlow: '前几集试看 → 会员订阅', retention: '60% 会员续费', loyalty: '高粘性 (年费用户)', insight: '订阅制最稳定，但增长遇天花板', icon: Tv, color: 'purple', payRateLabel: '会员渗透率' }
+        ];
+
+        const monetizationModels = [
+            { mode: 'IAA (广告变现)', scenario: '免费短剧，大规模用户', margin: '20-30%', cycle: '短 (月结)', cashflow: '稳定，规模效应', example: '红果短剧 (200亿+)', color: 'pink', icon: Megaphone },
+            { mode: 'IAP (用户付费)', scenario: '精品内容，高付费意愿', margin: '50-60%', cycle: '长 (3-6月)', cashflow: '波动，上限高', example: '早期主流平台', color: 'purple', icon: CreditCard },
+            { mode: 'IAAP (混合模式)', scenario: '全品类，灵活转化', margin: '25-35%', cycle: '中等', cashflow: '平衡，扩张最快', example: '抖音、快手主流', color: 'blue', icon: Shuffle },
+            { mode: '分账模式', scenario: '平台合作，风险共担', margin: '30-50%', cycle: '按协议', cashflow: '依赖平台政策', example: '爱奇艺 (70%独家)', color: 'green', icon: HeartHandshake },
+            { mode: '买断模式', scenario: '内容出售，快速回款', margin: '15-25%', cycle: '即时', cashflow: '一次性，上限锁死', example: '传统发行', color: 'slate', icon: DollarSign },
+            { mode: '会员订阅', scenario: '长视频平台，粘性运营', margin: '40-60%', cycle: '周期性', cashflow: '稳定，续费关键', example: '爱优腾芒', color: 'indigo', icon: Users },
+            { mode: '衍生收入', scenario: 'IP成熟，生态运营', margin: '60-80%', cycle: '长周期', cashflow: '高杠杆，培育期长', example: '《哪吒2》千亿级', color: 'amber', icon: Rocket },
+        ];
+
+        const motivationMicroData = [
+            { name: '娱乐解压', value: 68, fill: '#ec4899' },
+            { name: '情感陪伴', value: 22, fill: '#f472b6' },
+            { name: '社交谈资', value: 7, fill: '#fbcfe8' },
+            { name: '学习知识', value: 3, fill: '#94a3b8' },
+        ];
+
+        const motivationMovieData = [
+            { name: '社交体验', value: 35, fill: '#3b82f6', desc: '约会/家庭/聚会 (↑7pp)' },
+            { name: '文化消费', value: 28, fill: '#60a5fa', desc: '艺术/审美体验' },
+            { name: '娱乐放松', value: 25, fill: '#93c5fd', desc: '纯粹消遣' },
+            { name: '话题参与', value: 12, fill: '#bfdbfe', desc: '跟风/打卡' },
+        ];
+
+        const decisionFactorData = [
+            { name: '主演阵容', y2019: 58, y2025: 32, change: -26, desc: '明星祛魅' },
+            { name: '剧情创意', y2019: 30, y2025: 47, change: 17, desc: '内容为王' },
+            { name: '口碑评分', y2019: 35, y2025: 41, change: 6, desc: '避坑指南' },
+        ];
+
+        const scenesMicro = [
+            { name: '通勤途中', value: 28, fill: '#ec4899' },
+            { name: '睡前放松', value: 25, fill: '#db2777' },
+            { name: '工作间隙', value: 22, fill: '#be185d' },
+            { name: '家务伴随', value: 18, fill: '#9d174d' },
+            { name: '其他', value: 7, fill: '#831843' },
+        ];
+
+        const scenesMovie = [
+            { name: '影院社交', value: 65, fill: '#3b82f6' },
+            { name: '家庭观影', value: 25, fill: '#60a5fa' },
+            { name: '其他', value: 10, fill: '#93c5fd' },
+        ];
+
+        const scenesSeries = [
+            { name: '家庭晚间', value: 55, fill: '#8b5cf6' },
+            { name: '周末午后', value: 25, fill: '#a78bfa' },
+            { name: '其他', value: 20, fill: '#c4b5fd' },
+        ];
+
+        const devicePreferenceData = [
+            { name: '微短剧', mobile: 95, bigScreen: 5, color: '#ec4899', desc: '竖屏霸主' },
+            { name: '长剧集', mobile: 35, bigScreen: 65, color: '#8b5cf6', desc: '回归客厅' }, // 电视60+电脑5
+            { name: '院线电影', mobile: 0, bigScreen: 100, color: '#3b82f6', desc: '极致视听' }, // 影院90+电视
+        ];
+
+        const top50Data = [
+            { dimension: '首要题材', cinema: '动画/奇幻 (36%)', micro: '甜宠逆袭 (32%)', series: '古装/悬疑 (40%)', diff: '电影重工业 vs 微短剧情绪爽感' },
+            { dimension: 'IP依赖度', cinema: '44% (改编/续集)', micro: '76%', series: '65%', diff: '微短剧IP依赖最高，但成功率低' },
+            { dimension: '核心成功指标', cinema: '票房+口碑+热度', micro: '转化+留存+eCPM', series: '播放+评分+拉新', diff: '评价体系完全分化' },
+            { dimension: '口碑发酵周期', cinema: '2-4周', micro: '3天', series: '1-2周', diff: '微短剧“极速迭代”' },
+        ];
+
+        const tropeData = [
+            { name: '身份反转', ctr: 12, conversion: 2.8, z: 100 },
+            { name: '契约婚姻', ctr: 10, conversion: 2.5, z: 90 },
+            { name: '重生复仇', ctr: 9, conversion: 2.2, z: 85 },
+            { name: '先婚后爱', ctr: 8.5, conversion: 2.0, z: 80 },
+            { name: '霸总追妻', ctr: 8, conversion: 1.8, z: 75 },
+        ];
+
+        const emotionalRetentionData = [
+            { name: '7日留存', cool: 45, emotional: 38 },
+            { name: '30日留存', cool: 18, emotional: 28 },
+        ];
+
+        const labelComboInsights = [
+            { type: 'cinema', title: '悬疑+东北', metric: '想看指数', value: '+35%', desc: '地域特色+类型叙事', color: 'blue' },
+            { type: 'cinema', title: '动画+神话', metric: '成功率', value: '28% (↓)', desc: '题材饱和，成功率从45%下滑', color: 'red' },
+            { type: 'micro', title: '甜宠+职场', metric: '付费转化', value: '18% (↑)', desc: '现实锚定，高于纯甜宠(12%)', color: 'pink' },
+            { type: 'micro', title: '古装+系统', metric: '播放量', value: '+60%', desc: '数据成功但口碑低15%', color: 'pink' },
+            { type: 'micro', title: '悬疑+女性', metric: '完播率', value: '52% (↑)', desc: '高于男性视角(38%)', color: 'pink' },
+        ];
+
+        const microGrowthData = [
+            { year: '2023', value: 373.9, rate: 268 },
+            { year: '2024', value: 504.7, rate: 35 }, // 插值估算
+            { year: '2025', value: 677.9, rate: 34.4 },
+            { year: '2026(E)', value: 850, rate: 25 },
+            { year: '2027(E)', value: 1000, rate: 18 },
+        ];
+
+        const strategyComparison = [
+            { type: '中剧市场', keyword: '品质为王', user: '高价值用户 (20-39岁高知女性)', model: '会员订阅 + 单片付费', key: '口碑引爆', icon: Award, color: 'green' },
+            { type: '微短剧市场', keyword: '投流定成败', user: '泛众用户 (情绪付费)', model: 'IAA广告 + IAP充值', key: 'ROI & 回款周期', icon: TrendingUp, color: 'pink' }
+        ];
+
+        const ipSynergyStrategies = [
+            { stage: 'STEP 1: 孵化与验证', mode: '微短剧', benefit: '低成本 / 高效率 / 降风险', desc: '在短剧市场快速测试故事与人设。数据跑通（高完播/高付费）即视为IP立项成功。', icon: FlaskConical, color: 'pink', arrow: '验证成功 → 输送IP' },
+            { stage: 'STEP 2: 升维与沉淀', mode: '精品中剧', benefit: '品牌升维 / 商业扩容 / 破圈', desc: '对成功IP进行高规格影视化改编。吸纳主流观众，解锁品牌广告与高端授权。', icon: Rocket, color: 'emerald', arrow: null }
+        ];
+
+        const contentStrategyData = [
+            { type: '精品中剧', successFactor: ['强情节悬疑', '深度社会议题', '电影级制作'], blueOcean: ['悬疑', '科幻', '现实主义'], redOcean: ['古偶', '都市'], insight: '“高口碑 = 高收益”。垂类题材更容易击穿圈层。', color: 'emerald', icon: Film },
+            { type: '精品微短剧', successFactor: ['黄金3秒定律', '8-10集一高潮', '强情绪钩子'], highROI: ['重生/复仇', '战神/赘婿', '闪婚/甜宠'], insight: '“爽点 = 付费点”。完播率与付费率是唯二指标。', color: 'pink', icon: Smartphone }
+        ];
+
+        const hotThemesData = [
+            { category: '都市甜宠', female: 82.5, male: 17.5, reason: '刚需市场，付费意愿强', trend: '社交话题' },
+            { category: '古装仙侠', female: 72.5, male: 27.5, reason: '基本盘稳固，易出顶流', trend: '视觉特效' },
+            { category: '职场励志', female: 62.5, male: 37.5, reason: '契合奋斗心态，共鸣强', trend: '女性成长' },
+            { category: '古装悬疑', female: 57.5, male: 42.5, reason: '口碑热度兼得，高知用户', trend: '烧脑剧情' },
+            { category: '无限流冒险', female: 55, male: 45, reason: '吸引Z世代，融合游戏', trend: '想象力' },
+            { category: '刑侦推理', female: 52.5, male: 47.5, reason: '全民向题材，粘性高', trend: '逻辑演技' },
+            { category: '现实时代', female: 50, male: 50, reason: '口碑深度取胜，全民讨论', trend: '主流奖项' },
+            { category: '科幻未来', female: 40, male: 60, reason: '工业水准，政策支持', trend: '男性基本盘' },
+        ];
+
+        const dataIntelligence = [
+            { type: '内部数据', items: ['用户数据库', '播放日志', '付费漏斗', '搜索标签'], icon: Database, color: 'blue' },
+            { type: '播放平台', items: ['热度榜单', '弹幕词云', '评论情感', '有效播放'], icon: MonitorPlay, color: 'purple' },
+            { type: '社交舆情', items: ['微博话题', '抖音二创', '小红书种草', 'B站解读'], icon: Share2, color: 'pink' },
+            { type: '行业评分', items: ['豆瓣评分', '知乎讨论', '云合市占', '灯塔数据'], icon: Star, color: 'orange' },
+        ];
+
+        const marketShareTrend = [
+            { year: '2023', 微短剧: 8, 院线电影: 28, 长剧集: 35, 网络电影: 12, 漫剧: 2 },
+            { year: '2024', 微短剧: 12, 院线电影: 22, 长剧集: 32, 网络电影: 8, 漫剧: 5 },
+            { year: '2025', 微短剧: 18, 院线电影: 25, 长剧集: 30, 网络电影: 4, 漫剧: 10 },
+        ];
+
+        const techCostData = [
+            { category: '传统漫剧', cost: 3500, label: '3500元/分钟' },
+            { category: 'AI漫剧', cost: 425, label: '425元/分钟' },
+            { category: '传统短剧', cost: 250000, label: '25万/部' },
+            { category: '虚拟制作短剧', cost: 150000, label: '15万/部' },
+        ];
+
+        const midSeriesVerticals = [
+            { type: '社会悬疑/现实主义', reps: '《漫长的季节》《沉默的真相》', share: 35, persona: '25-45岁，一二线，高知', payIndex: 9, premium: '极高 (豆瓣8.5+)' },
+            { type: '古装悬疑/权谋', reps: '《大唐诡实录》《风起陇西》', share: 25, persona: '20-40岁，均衡，历史推理迷', payIndex: 8, premium: '高 (制作精良)' },
+            { type: '科幻/奇幻', reps: '《三体》《异人之下》', share: 20, persona: '18-35岁，男性略多，硬核', payIndex: 8, premium: '极高 (技术力)' },
+            { type: '高品质都市情感', reps: '《爱情而已》《我在他乡》', share: 15, persona: '22-35岁女性，新一线，审美', payIndex: 7, premium: '中高 (真实感)' },
+            { type: '其他垂类', reps: '年代、职业等', share: 5, persona: '分散', payIndex: 6, premium: '不定' }
+        ];
+
+        const midSeriesUserBehavior = [
+            { label: '核心用户占比', value: '70%', desc: '20-39岁 (女62%/男38%)', icon: Users, color: 'blue' },
+            { label: '会员渗透率', value: '85%+', desc: '连续包月用户为主', icon: CreditCard, color: 'green' },
+            { label: '单剧付费率', value: '30%', desc: '有过超前点播行为', icon: DollarSign, color: 'emerald' },
+            { label: '豆瓣信徒', value: '75%', desc: '评分≥8.0才观看', icon: Star, color: 'orange' },
+            { label: '二创参与度', value: '40%', desc: '讨论/解读/二创', icon: MessageSquare, color: 'purple' },
+            { label: 'LTV倍数', value: '2-3x', desc: '对比平台平均用户', icon: TrendingUp, color: 'pink' }
+        ];
+
+        // --- 子组件 ---
+
+        const Card = ({ title, value, subtext, icon: Icon, trend, trendValue, color }) => (
+            <div className="bg-slate-800 p-6 rounded-xl border border-slate-700 shadow-lg hover:border-slate-600 transition-colors">
+                <div className="flex justify-between items-start">
+                    <div>
+                        <p className="text-slate-400 text-sm font-medium mb-1">{title}</p>
+                        <h3 className="text-2xl font-bold text-white">{value}</h3>
+                    </div>
+                    <div className={`p-3 rounded-lg bg-opacity-20 ${color === 'red' ? 'bg-red-500 text-red-400' : color === 'green' ? 'bg-green-500 text-green-400' : color === 'amber' ? 'bg-amber-500 text-amber-400' : 'bg-blue-500 text-blue-400'}`}>
+                        <Icon size={24} />
+                    </div>
+                </div>
+                <div className="mt-4 flex items-center text-sm">
+                    {trend === 'up' ? (
+                        <span className="text-green-400 flex items-center font-bold">
+                            <ArrowUpRight size={16} className="mr-1" /> {trendValue}
+                        </span>
+                    ) : trend === 'down' ? (
+                        <span className="text-red-400 flex items-center font-bold">
+                            <ArrowDownRight size={16} className="mr-1" /> {trendValue}
+                        </span>
+                    ) : (
+                        <span className="text-slate-400">{trendValue}</span>
+                    )}
+                    <span className="text-slate-500 ml-2">{subtext}</span>
+                </div>
+            </div>
+        );
+
+        const EconomicCard = ({ data }) => {
+            const isUp = data.trend === 'up';
+            const Icon = data.icon;
+            return (
+                <div className="bg-slate-800 p-5 rounded-xl border border-slate-700 flex flex-col justify-between">
+                    <div className="flex justify-between items-start mb-4">
+                        <div className="flex items-center gap-2">
+                            <div className="p-2 bg-slate-700 rounded-lg text-blue-400">
+                                <Icon size={20} />
+                            </div>
+                            <span className="text-slate-300 font-medium">{data.indicator}</span>
+                        </div>
+                        <div className={`px-2 py-1 rounded text-xs font-bold ${isUp ? 'bg-green-900/30 text-green-400' : 'bg-red-900/30 text-red-400'}`}>
+                            {data.change}
+                        </div>
+                    </div>
+                    <div className="flex items-end gap-2 mb-2">
+                        <span className="text-sm text-slate-500 mb-1">2024: {data.value2024}</span>
+                        <ArrowUpRight size={16} className="text-slate-600 mb-1" />
+                        <span className="text-2xl font-bold text-white">{data.value2025}</span>
+                        <span className="text-xs text-slate-400 mb-1.5">{data.unit}</span>
+                    </div>
+                    <div className="mt-2 pt-3 border-t border-slate-700 text-xs text-slate-400 flex items-center">
+                        <TrendingUp size={12} className="mr-1.5 text-blue-400" />
+                        {data.impact}
+                    </div>
+                </div>
+            );
+        };
+
+        const PolicyCard = ({ data }) => {
+            const Icon = data.icon;
+            const colorClasses = {
+                blue: 'text-blue-400 bg-blue-500/10 border-blue-500/20',
+                amber: 'text-amber-400 bg-amber-500/10 border-amber-500/20',
+                green: 'text-green-400 bg-green-500/10 border-green-500/20',
+                purple: 'text-purple-400 bg-purple-500/10 border-purple-500/20',
+                indigo: 'text-indigo-400 bg-indigo-500/10 border-indigo-500/20',
+            };
+            return (
+                <div className={`rounded-xl border p-4 ${colorClasses[data.color] || colorClasses.blue}`}>
+                    <div className="flex items-center gap-3 mb-3">
+                        <div className={`p-2 rounded-lg bg-slate-900/50`}>
+                            <Icon size={20} />
+                        </div>
+                        <h4 className="font-bold text-white text-sm">{data.dimension}</h4>
+                    </div>
+                    <div className="flex items-center justify-between text-xs text-slate-300 mb-3 bg-slate-900/30 p-2 rounded">
+                        <div className="text-center w-5/12">
+                            <div className="scale-75 origin-center opacity-60 mb-1">2024</div>
+                            <div className="font-medium">{data.status2024}</div>
+                        </div>
+                        <ArrowRight size={16} className="text-slate-500" />
+                        <div className="text-center w-5/12">
+                            <div className="scale-75 origin-center text-green-400 mb-1">2025</div>
+                            <div className="font-bold text-white">{data.status2025}</div>
+                        </div>
+                    </div>
+                    <div className="text-xs flex items-start gap-1.5 text-slate-300">
+                        <Activity size={14} className="shrink-0 mt-0.5 opacity-70" />
+                        <span>{data.impact}</span>
+                    </div>
+                </div>
+            );
+        };
+
+        const SegmentCard = ({ data }) => {
+            const { name, scale, growth, metric, trend, icon: Icon, colorTheme, trendType } = data;
+            const colorClasses = {
+                pink: 'bg-pink-900/10 text-pink-400 border-pink-800/50 hover:border-pink-500/50',
+                blue: 'bg-blue-900/10 text-blue-400 border-blue-800/50 hover:border-blue-500/50',
+                amber: 'bg-amber-900/10 text-amber-400 border-amber-800/50 hover:border-amber-500/50',
+                purple: 'bg-purple-900/10 text-purple-400 border-purple-800/50 hover:border-purple-500/50',
+                green: 'bg-emerald-900/10 text-emerald-400 border-emerald-800/50 hover:border-emerald-500/50',
+                slate: 'bg-slate-800 text-slate-400 border-slate-700 hover:border-slate-500',
+            };
+            const iconBgClasses = {
+                pink: 'bg-pink-500/20 text-pink-400',
+                blue: 'bg-blue-500/20 text-blue-400',
+                amber: 'bg-amber-500/20 text-amber-400',
+                purple: 'bg-purple-500/20 text-purple-400',
+                green: 'bg-emerald-500/20 text-emerald-400',
+                slate: 'bg-slate-700 text-slate-400',
+            };
+            return (
+                <div className={`rounded-xl border p-5 relative overflow-hidden transition-all ${colorClasses[colorTheme] || colorClasses.slate}`}>
+                    <div className="flex justify-between items-start mb-4">
+                        <div className={`p-2 rounded-lg ${iconBgClasses[colorTheme]}`}>
+                            <Icon size={24} />
+                        </div>
+                        <div className={`px-2 py-1 rounded text-xs font-bold flex items-center ${
+                            trendType === 'up' ? 'bg-green-500/20 text-green-400' : 
+                            trendType === 'down' ? 'bg-red-500/20 text-red-400' : 'bg-slate-500/20 text-slate-300'
+                        }`}>
+                            {trendType === 'up' && <ArrowUpRight size={14} className="mr-1"/>}
+                            {trendType === 'down' && <ArrowDownRight size={14} className="mr-1"/>}
+                            {growth}
+                        </div>
+                    </div>
+                    <h3 className="text-lg font-bold text-white mb-1">{name}</h3>
+                    <div className="text-2xl font-bold text-white mb-4">{scale}</div>
+                    <div className="space-y-3 text-sm">
+                        <div className="flex justify-between border-b border-white/10 pb-2">
+                            <span className="opacity-70">关键指标</span>
+                            <span className="font-medium text-white text-right">{metric}</span>
+                        </div>
+                        <div className="pt-1">
+                            <span className="opacity-70 block mb-1 text-xs">发展态势</span>
+                            <span className="font-medium text-white block leading-tight">{trend}</span>
+                        </div>
+                    </div>
+                </div>
+            )
+        }
+
+        const ConcentrationRow = ({ data }) => {
+            const Icon = data.icon;
+            const colorClasses = {
+                blue: 'text-blue-400 border-l-4 border-blue-500',
+                slate: 'text-slate-400 border-l-4 border-slate-500',
+                purple: 'text-purple-400 border-l-4 border-purple-500',
+                pink: 'text-pink-400 border-l-4 border-pink-500',
+                green: 'text-green-400 border-l-4 border-green-500',
+            };
+            return (
+                <div className={`bg-slate-800/50 p-4 rounded-lg border border-slate-700 grid grid-cols-1 md:grid-cols-5 gap-4 items-center ${colorClasses[data.color]}`}>
+                    <div className="md:col-span-1 flex items-center gap-3">
+                        <Icon size={20} />
+                        <span className="font-bold text-white">{data.name}</span>
+                    </div>
+                    <div className="md:col-span-1">
+                        <div className="text-xs text-slate-500 uppercase tracking-wider mb-1">CR10 (头部集中度)</div>
+                        <div className="font-mono font-bold text-white">{data.cr10}</div>
+                    </div>
+                    <div className="md:col-span-1">
+                        <div className="text-xs text-slate-500 uppercase tracking-wider mb-1">CR3 (巨头垄断度)</div>
+                        <div className="font-mono text-slate-300">{data.cr3}</div>
+                    </div>
+                    <div className="md:col-span-1">
+                        <div className="text-xs text-slate-500 uppercase tracking-wider mb-1">平台自制占比</div>
+                        <div className="flex items-center">
+                            {data.selfProduced !== 'N/A' && <Lock size={12} className="mr-1 text-slate-400" />}
+                            <span className="font-mono text-white">{data.selfProduced}</span>
+                        </div>
+                    </div>
+                    <div className="md:col-span-1">
+                        <div className="text-xs text-slate-500 uppercase tracking-wider mb-1">集中度趋势</div>
+                        <div className="text-sm text-slate-300">{data.trend}</div>
+                    </div>
+                </div>
+            )
+        }
+
+        const SupplyCard = ({ data }) => {
+            const Icon = data.icon;
+            const isPositive = data.change > 0;
+            return (
+                <div className="bg-slate-800 rounded-xl p-5 border border-slate-700 flex flex-col h-full relative overflow-hidden">
+                    <div className={`absolute top-0 right-0 p-3 opacity-10 text-${data.color}-500`}>
+                        <Icon size={64} />
+                    </div>
+                    <div className="flex justify-between items-start mb-2 z-10">
+                        <span className={`px-2 py-0.5 text-xs rounded font-bold bg-${data.color}-900 text-${data.color}-300 border border-${data.color}-700`}>{data.name}</span>
+                        <span className={`text-xs font-bold px-1.5 py-0.5 rounded ${isPositive ? 'bg-pink-900/50 text-pink-400' : 'bg-blue-900/50 text-blue-400'}`}>
+                            {isPositive ? '+' : ''}{data.change}%
+                        </span>
+                    </div>
+                    <div className="mt-2 mb-1 z-10">
+                        <span className="text-3xl font-bold text-white">{data.count.toLocaleString()}</span>
+                        <span className="text-xs text-slate-400 ml-1">部</span>
+                    </div>
+                    <div className="text-xs text-slate-500 mb-4 z-10">2024年: {data.prev.toLocaleString()}部</div>
+                    <div className="mt-auto border-t border-slate-700 pt-3 z-10">
+                        <div className="text-sm font-bold text-white mb-0.5">{data.tag}</div>
+                        <div className="text-xs text-slate-400">{data.desc}</div>
+                    </div>
+                </div>
+            )
+        }
+
+        const CityTierCard = ({ data }) => {
+            const Icon = data.icon;
+            const colorClasses = {
+                blue: 'text-blue-400 bg-blue-900/20 border-blue-800/50',
+                pink: 'text-pink-400 bg-pink-900/20 border-pink-800/50',
+                purple: 'text-purple-400 bg-purple-900/20 border-purple-800/50'
+            };
+            return (
+                <div className={`rounded-xl border p-5 flex flex-col justify-between h-full ${colorClasses[data.color]}`}>
+                    <div>
+                        <div className="flex justify-between items-center mb-4">
+                            <div className="flex items-center gap-2">
+                                <Icon size={20} />
+                                <span className="font-bold text-lg text-white">{data.name}</span>
+                            </div>
+                            <span className="text-xs font-bold px-2 py-1 rounded bg-black/20">{data.label}</span>
+                        </div>
+                        <div className="mb-4">
+                            <div className="flex justify-between text-xs text-slate-300 mb-1">
+                                <span>{data.primary}占比</span>
+                                <span className="font-bold text-white">{data.value}%</span>
+                            </div>
+                            <div className="h-2 w-full bg-slate-700 rounded-full overflow-hidden">
+                                <div className="h-full rounded-full transition-all duration-1000" style={{ width: `${data.value}%`, backgroundColor: 'currentColor' }}></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div className="text-sm text-slate-300 opacity-90 leading-snug">
+                        {data.desc}
+                    </div>
+                </div>
+            )
+        }
+
+        const MonetizationCard = ({ data }) => {
+            const Icon = data.icon;
+            const colorClasses = {
+                pink: { bg: 'bg-pink-900/10', border: 'border-pink-800/50', text: 'text-pink-400', barBg: 'bg-pink-900/30', barFill: 'bg-pink-500' },
+                blue: { bg: 'bg-blue-900/10', border: 'border-blue-800/50', text: 'text-blue-400', barBg: 'bg-blue-900/30', barFill: 'bg-blue-500' },
+                purple: { bg: 'bg-purple-900/10', border: 'border-purple-800/50', text: 'text-purple-400', barBg: 'bg-purple-900/30', barFill: 'bg-purple-500' },
+            };
+            const theme = colorClasses[data.color];
+            return (
+                <div className={`rounded-xl border p-6 ${theme.bg} ${theme.border}`}>
+                    <div className="flex items-center justify-between mb-6">
+                        <div className="flex items-center gap-3">
+                            <div className={`p-2 rounded-lg bg-black/20 ${theme.text}`}>
+                                <Icon size={24} />
+                            </div>
+                            <h3 className="text-xl font-bold text-white">{data.category}</h3>
+                        </div>
+                        <div className="flex items-center gap-2 text-sm text-slate-400 bg-black/20 px-3 py-1 rounded-full">
+                            <Activity size={14} />
+                            {data.insight}
+                        </div>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-6">
+                        <div>
+                            <div className="flex justify-between text-sm mb-2">
+                                <span className="text-slate-400">{data.payRateLabel}</span>
+                                <span className={`font-bold ${theme.text}`}>{data.payRate}%</span>
+                            </div>
+                            <div className={`h-3 w-full rounded-full ${theme.barBg}`}>
+                                <div className={`h-full rounded-full ${theme.barFill}`} style={{ width: `${data.payRate}%` }}></div>
+                            </div>
+                        </div>
+                        <div>
+                            <div className="flex justify-between text-sm mb-1">
+                                <span className="text-slate-400">客单价 (ARPU)</span>
+                                <span className="text-white font-bold">
+                                    {data.arpuMonthly ? `¥${data.arpuMonthly}/月` : `¥${data.arpuYearly}/年`}
+                                </span>
+                            </div>
+                            <div className="text-xs text-slate-500 text-right">{data.arpuDesc}</div>
+                        </div>
+                    </div>
+                    <div className="bg-slate-900/40 rounded-lg p-4 mb-4 border border-slate-700/50">
+                        <div className="text-xs text-slate-500 uppercase tracking-wider mb-2">核心转化路径</div>
+                        <div className="flex items-center gap-2 text-sm font-medium text-white">
+                            <PlayCircle size={16} className="text-slate-400" />
+                            {data.conversionFlow}
+                        </div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-4 text-sm">
+                        <div className="flex items-start gap-2">
+                            <Repeat size={16} className={`mt-0.5 ${theme.text}`} />
+                            <div>
+                                <div className="text-slate-400 text-xs">复购/续费</div>
+                                <div className="text-white font-medium">{data.retention}</div>
+                            </div>
+                        </div>
+                        <div className="flex items-start gap-2">
+                            <Heart size={16} className={`mt-0.5 ${theme.text}`} />
+                            <div>
+                                <div className="text-slate-400 text-xs">忠诚度</div>
+                                <div className="text-white font-medium">{data.loyalty}</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const MonetizationModelCard = ({ data }) => {
+            const Icon = data.icon;
+            const colorClasses = {
+                pink: { bg: 'bg-pink-900/20', border: 'border-pink-500/30', text: 'text-pink-400' },
+                purple: { bg: 'bg-purple-900/20', border: 'border-purple-500/30', text: 'text-purple-400' },
+                blue: { bg: 'bg-blue-900/20', border: 'border-blue-500/30', text: 'text-blue-400' },
+                green: { bg: 'bg-green-900/20', border: 'border-green-500/30', text: 'text-green-400' },
+                slate: { bg: 'bg-slate-800', border: 'border-slate-600', text: 'text-slate-400' },
+                indigo: { bg: 'bg-indigo-900/20', border: 'border-indigo-500/30', text: 'text-indigo-400' },
+                amber: { bg: 'bg-amber-900/20', border: 'border-amber-500/30', text: 'text-amber-400' }
+            };
+            const theme = colorClasses[data.color];
+            return (
+                <div className={`rounded-xl border p-5 flex flex-col h-full ${theme.bg} ${theme.border}`}>
+                    <div className="flex justify-between items-start mb-4">
+                        <div className="flex items-center gap-3">
+                            <div className={`p-2 rounded-lg bg-black/20 ${theme.text}`}>
+                                <Icon size={20} />
+                            </div>
+                            <h3 className="font-bold text-white">{data.mode}</h3>
+                        </div>
+                        <div className={`px-2 py-1 rounded text-xs font-bold bg-black/20 text-slate-300 border border-white/10`}>
+                            {data.margin}
+                        </div>
+                    </div>
+                    <div className="space-y-3 mb-4 flex-grow">
+                        <div className="flex justify-between text-sm">
+                            <span className="text-slate-400 text-xs">适用场景</span>
+                            <span className="text-white text-right text-xs">{data.scenario}</span>
+                        </div>
+                        <div className="flex justify-between text-sm">
+                            <span className="text-slate-400 text-xs">回款周期</span>
+                            <span className={`text-right text-xs font-medium ${theme.text}`}>{data.cycle}</span>
+                        </div>
+                        <div className="flex justify-between text-sm">
+                            <span className="text-slate-400 text-xs">现金流</span>
+                            <span className="text-slate-300 text-right text-xs">{data.cashflow}</span>
+                        </div>
+                    </div>
+                    <div className="mt-auto pt-3 border-t border-white/10 text-xs text-slate-400 flex items-center gap-2">
+                        <Target size={12} className="shrink-0" />
+                        <span className="truncate">{data.example}</span>
+                    </div>
+                </div>
+            )
+        }
+
+        const Top50Comparison = () => {
+            const top50Data = [
+                { dimension: '首要题材', cinema: '动画/奇幻 (36%)', micro: '甜宠逆袭 (32%)', series: '古装/悬疑 (40%)', diff: '电影重工业 vs 微短剧情绪爽感' },
+                { dimension: 'IP依赖度', cinema: '44% (改编/续集)', micro: '76%', series: '65%', diff: '微短剧IP依赖最高，但成功率低' },
+                { dimension: '核心成功指标', cinema: '票房+口碑+热度', micro: '转化+留存+eCPM', series: '播放+评分+拉新', diff: '评价体系完全分化' },
+                { dimension: '口碑发酵周期', cinema: '2-4周', micro: '3天', series: '1-2周', diff: '微短剧“极速迭代”' },
+            ];
+            return (
+                <div className="bg-slate-800 rounded-xl border border-slate-700 overflow-hidden">
+                    <div className="hidden md:grid grid-cols-5 bg-slate-900/80 p-4 font-bold text-slate-300 border-b border-slate-700 text-sm">
+                        <div className="col-span-1">维度</div>
+                        <div className="col-span-1 text-blue-400 flex items-center gap-2"><Film size={14}/> 院线电影 TOP50</div>
+                        <div className="col-span-1 text-pink-400 flex items-center gap-2"><Smartphone size={14}/> 微短剧 TOP50</div>
+                        <div className="col-span-1 text-purple-400 flex items-center gap-2"><Tv size={14}/> 长剧集 TOP50</div>
+                        <div className="col-span-1 text-yellow-400 flex items-center gap-2"><Sparkles size={14}/> 关键差异</div>
+                    </div>
+                    <div className="hidden md:block">
+                        {top50Data.map((row, idx) => (
+                            <div key={idx} className="grid grid-cols-5 p-4 border-b border-slate-700/50 last:border-0 text-sm hover:bg-slate-700/30 transition-colors items-center">
+                                <div className="col-span-1 font-medium text-slate-400">{row.dimension}</div>
+                                <div className="col-span-1 text-white">{row.cinema}</div>
+                                <div className="col-span-1 text-white">{row.micro}</div>
+                                <div className="col-span-1 text-white">{row.series}</div>
+                                <div className="col-span-1 text-slate-300 text-xs bg-slate-900/30 p-2 rounded border border-slate-600/50">
+                                    {row.diff}
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                    <div className="md:hidden space-y-4 p-4">
+                        {top50Data.map((row, idx) => (
+                            <div key={idx} className="bg-slate-900/50 p-4 rounded-lg border border-slate-700/50">
+                                <div className="font-bold text-slate-200 mb-3 border-b border-slate-700 pb-2">{row.dimension}</div>
+                                <div className="grid grid-cols-2 gap-3 text-xs mb-3">
+                                    <div><span className="text-blue-400 block mb-1">电影</span><span className="text-white">{row.cinema}</span></div>
+                                    <div><span className="text-pink-400 block mb-1">微短剧</span><span className="text-white">{row.micro}</span></div>
+                                    <div><span className="text-purple-400 block mb-1">长剧集</span><span className="text-white">{row.series}</span></div>
+                                </div>
+                                <div className="text-xs text-yellow-400 bg-yellow-900/10 p-2 rounded border border-yellow-900/20"><strong>差异：</strong>{row.diff}</div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            );
+        };
+
+        const MidSeriesVerticalCard = ({ data }) => {
+            return (
+                <div className="bg-slate-800/50 p-4 rounded-lg border border-slate-700 hover:bg-slate-800 transition-colors flex flex-col h-full">
+                    <div className="flex justify-between items-start mb-3">
+                        <div className="flex items-center gap-2">
+                            {data.payIndex >= 9 ? <Flame size={18} className="text-red-500" /> : <BookMarked size={18} className="text-emerald-400" />}
+                            <span className="font-bold text-white">{data.type}</span>
+                        </div>
+                        <span className="text-xs bg-black/30 px-2 py-0.5 rounded text-slate-300">{data.share}% 占比</span>
+                    </div>
+                    <div className="mb-3 text-xs text-slate-400">
+                        <span className="block mb-1">代表作:</span>
+                        <span className="text-white font-medium">{data.reps}</span>
+                    </div>
+                    <div className="space-y-2 mb-4 flex-grow">
+                        <div className="flex justify-between text-xs">
+                            <span className="text-slate-500">核心用户</span>
+                            <span className="text-slate-300 text-right w-2/3">{data.persona}</span>
+                        </div>
+                        <div className="flex justify-between text-xs">
+                            <span className="text-slate-500">口碑溢价</span>
+                            <span className={`text-right font-bold ${data.premium.includes('极高') ? 'text-yellow-400' : 'text-emerald-400'}`}>{data.premium}</span>
+                        </div>
+                    </div>
+                    <div className="mt-auto pt-3 border-t border-white/5 flex justify-between items-center">
+                        <span className="text-xs text-slate-500">付费意愿指数</span>
+                        <div className="flex items-center gap-1">
+                            {[...Array(10)].map((_, i) => (
+                                <div key={i} className={`w-1.5 h-3 rounded-sm ${i < data.payIndex ? 'bg-emerald-500' : 'bg-slate-700'}`}></div>
+                            ))}
+                            <span className="text-xs font-bold ml-1 text-emerald-400">{data.payIndex}</span>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const AIConsultant = () => {
+            const [apiKey, setApiKey] = useState('');
+            const [input, setInput] = useState('');
+            const [messages, setMessages] = useState([
+                { role: 'ai', content: '您好！我是您的AI行业顾问。基于这份2025年行业报告，您可以问我任何问题，例如：\n\n- “微短剧和电影的商业模式有什么本质区别？”\n- “投资中剧的潜在风险有哪些？”\n- “帮我总结一下2026年的题材爆发预测。”' }
+            ]);
+            const [isLoading, setIsLoading] = useState(false);
+            const messagesEndRef = useRef(null);
+
+            const scrollToBottom = () => {
+                messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+            };
+
+            useEffect(() => {
+                scrollToBottom();
+            }, [messages]);
+
+            const handleSend = async () => {
+                if (!input.trim()) return;
+                if (!apiKey) {
+                    alert('请先输入您的 Gemini API Key');
+                    return;
+                }
+
+                const userMessage = { role: 'user', content: input };
+                setMessages(prev => [...prev, userMessage]);
+                setInput('');
+                setIsLoading(true);
+
+                try {
+                    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            contents: [{
+                                parts: [{
+                                    text: `System: You are an expert film and television industry analyst. You have access to the following 2025 report data context: ${JSON.stringify(ALL_DATA_CONTEXT)}. Answer the user's question based on this specific data. Be professional, concise, and insightful. Use Chinese. \n\nUser Question: ${input}`
+                                }]
+                            }]
+                        })
+                    });
+
+                    const data = await response.json();
+                    
+                    if (data.error) {
+                        throw new Error(data.error.message);
+                    }
+
+                    const aiResponse = data.candidates[0].content.parts[0].text;
+                    setMessages(prev => [...prev, { role: 'ai', content: aiResponse }]);
+
+                } catch (error) {
+                    console.error("AI Error:", error);
+                    setMessages(prev => [...prev, { role: 'ai', content: `抱歉，请求失败: ${error.message}。请检查您的 API Key 是否正确。` }]);
+                } finally {
+                    setIsLoading(false);
+                }
+            };
+
+            return (
+                <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 h-[calc(100vh-140px)]">
+                    {/* Settings Panel */}
+                    <div className="lg:col-span-1 bg-slate-800 p-6 rounded-xl border border-slate-700 flex flex-col gap-4">
+                        <div className="flex items-center gap-2 text-white font-bold mb-2">
+                            <Key size={20} className="text-yellow-400"/>
+                            <span>配置 API Key</span>
+                        </div>
+                        <input 
+                            type="password" 
+                            placeholder="输入 Google Gemini API Key" 
+                            className="w-full bg-slate-900 border border-slate-600 rounded px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500"
+                            value={apiKey}
+                            onChange={(e) => setApiKey(e.target.value)}
+                        />
+                        <div className="text-xs text-slate-500 mt-2">
+                            <p className="mb-2">您的 Key 仅存储在本地浏览器内存中，刷新后需重新输入。</p>
+                            <a href="https://aistudio.google.com/app/apikey" target="_blank" className="text-blue-400 hover:underline">获取免费 API Key &rarr;</a>
+                        </div>
+                        
+                        <div className="mt-auto border-t border-slate-700 pt-4">
+                            <div className="text-sm font-bold text-white mb-2">推荐提问：</div>
+                            <div className="flex flex-col gap-2">
+                                {['微短剧的核心商业逻辑是什么？', '对比一下中剧和微短剧的用户画像。', '2026年有哪些题材红利？'].map((q, i) => (
+                                    <button 
+                                        key={i}
+                                        onClick={() => setInput(q)}
+                                        className="text-xs text-left bg-slate-700/50 hover:bg-slate-700 p-2 rounded text-slate-300 transition-colors"
+                                    >
+                                        {q}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Chat Area */}
+                    <div className="lg:col-span-3 bg-slate-800 rounded-xl border border-slate-700 flex flex-col overflow-hidden">
+                        <div className="flex-1 overflow-y-auto p-6 space-y-6">
+                            {messages.map((msg, idx) => (
+                                <div key={idx} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+                                    <div className={`max-w-[80%] rounded-xl p-4 message-bubble ${
+                                        msg.role === 'user' 
+                                            ? 'bg-blue-600 text-white rounded-tr-none' 
+                                            : 'bg-slate-700 text-slate-200 rounded-tl-none border border-slate-600'
+                                    }`}>
+                                        <div className="flex items-center gap-2 mb-1 opacity-50 text-xs">
+                                            {msg.role === 'user' ? <User size={12}/> : <Bot size={12}/>}
+                                            <span>{msg.role === 'user' ? 'You' : 'AI Consultant'}</span>
+                                        </div>
+                                        <div className="prose prose-invert text-sm whitespace-pre-wrap leading-relaxed">
+                                            {msg.content}
+                                        </div>
+                                    </div>
+                                </div>
+                            ))}
+                            <div ref={messagesEndRef} />
+                        </div>
+
+                        {/* Input Area */}
+                        <div className="p-4 bg-slate-900 border-t border-slate-700">
+                            <div className="flex gap-4">
+                                <input 
+                                    type="text" 
+                                    className="flex-1 bg-slate-800 border border-slate-600 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500 transition-colors"
+                                    placeholder="输入关于行业报告的问题..."
+                                    value={input}
+                                    onChange={(e) => setInput(e.target.value)}
+                                    onKeyPress={(e) => e.key === 'Enter' && handleSend()}
+                                    disabled={isLoading}
+                                />
+                                <button 
+                                    onClick={handleSend}
+                                    disabled={isLoading || !input.trim()}
+                                    className={`px-6 rounded-lg font-bold flex items-center gap-2 transition-all ${
+                                        isLoading || !input.trim() 
+                                            ? 'bg-slate-700 text-slate-500 cursor-not-allowed' 
+                                            : 'bg-blue-600 hover:bg-blue-500 text-white shadow-lg shadow-blue-900/20'
+                                    }`}
+                                >
+                                    {isLoading ? <RefreshCw size={20} className="animate-spin"/> : <Send size={20} />}
+                                    发送
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const SectionTitle = ({ title, icon: Icon }) => (
+            <div className="flex items-center space-x-2 mb-6 mt-8 border-b border-slate-700 pb-2">
+                <Icon className="text-blue-400" size={24} />
+                <h2 className="text-xl font-bold text-white">{title}</h2>
+            </div>
+        );
+
+        function IndustryReport2025() {
+            const [activeTab, setActiveTab] = useState('overview');
+            const [isExportingImage, setIsExportingImage] = useState(false);
+            const mainContentRef = useRef(null);
+
+            // 通用下载图片函数
+            const downloadImage = (canvas, filename) => {
+                const link = document.createElement('a');
+                link.download = filename;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+            };
+
+            // 导出为图片 (PPT素材)
+            const handleExportImage = () => {
+                if (!mainContentRef.current) return;
+                setIsExportingImage(true);
+                
+                // 简单延迟以确保状态更新
+                setTimeout(() => {
+                    html2canvas(mainContentRef.current, {
+                        scale: 2, // Retina quality
+                        backgroundColor: '#0f172a', // Ensure dark background
+                        useCORS: true,
+                        logging: false
+                    }).then(canvas => {
+                        downloadImage(canvas, `2025影视报告_${activeTab}_PPT素材.png`);
+                        setIsExportingImage(false);
+                    }).catch(err => {
+                        console.error('Export failed', err);
+                        alert('导出失败，请重试');
+                        setIsExportingImage(false);
+                    });
+                }, 100);
+            };
+
+            // 复制图片到剪贴板
+            const handleCopyImage = () => {
+                if (!mainContentRef.current) return;
+                setIsExportingImage(true);
+
+                setTimeout(() => {
+                    html2canvas(mainContentRef.current, {
+                        scale: 2,
+                        backgroundColor: '#0f172a',
+                        useCORS: true,
+                        logging: false
+                    }).then(canvas => {
+                        canvas.toBlob(blob => {
+                            if (blob) {
+                                // 尝试写入剪贴板
+                                if (navigator.clipboard && navigator.clipboard.write) {
+                                     navigator.clipboard.write([
+                                        new ClipboardItem({ 'image/png': blob })
+                                    ]).then(() => {
+                                        alert('已复制到剪贴板！请直接去PPT中粘贴 (Ctrl+V)');
+                                        setIsExportingImage(false);
+                                    }).catch(err => {
+                                        console.error('Clipboard write failed:', err);
+                                        // 降级处理：直接下载
+                                        alert('当前浏览器环境限制访问剪贴板，已为您自动下载图片。');
+                                        downloadImage(canvas, `2025影视报告_${activeTab}_PPT素材.png`);
+                                        setIsExportingImage(false);
+                                    });
+                                } else {
+                                     // 不支持 Clipboard API 的旧浏览器
+                                     alert('当前浏览器不支持自动复制，已为您自动下载图片。');
+                                     downloadImage(canvas, `2025影视报告_${activeTab}_PPT素材.png`);
+                                     setIsExportingImage(false);
+                                }
+                            }
+                        });
+                    }).catch(err => {
+                         console.error('Canvas generation failed:', err);
+                         alert('生成图片失败，请重试');
+                         setIsExportingImage(false);
+                    });
+                }, 100);
+            };
+
+            return (
+                <div className="min-h-screen bg-slate-900 text-slate-200 font-sans selection:bg-blue-500 selection:text-white pb-12">
+                    {/* Header */}
+                    <header className="bg-slate-950 border-b border-slate-800 sticky top-0 z-50">
+                        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+                            <div className="flex items-center space-x-3">
+                                <Film className="text-blue-500" size={28} />
+                                <h1 className="text-xl font-bold text-white tracking-tight">2025中国影视产业全景报告</h1>
+                                <span className="px-2 py-0.5 rounded text-xs font-medium bg-blue-900 text-blue-300 border border-blue-700 hidden sm:inline-block">数据源: 2025分级表</span>
+                            </div>
+                            <div className="flex items-center space-x-2 md:space-x-4">
+                                <nav className="flex space-x-1 hidden md:flex">
+                                    {['overview', 'segments', 'midSeries', 'content', 'supply', 'monetization', 'users', 'scenes', 'psychology', 'tech', 'strategy', 'ai'].map(tab => (
+                                        <button
+                                            key={tab}
+                                            onClick={() => setActiveTab(tab)}
+                                            className={`px-2 py-2 rounded-md text-sm font-medium transition-colors flex items-center ${activeTab === tab ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800'}`}
+                                        >
+                                            {tab === 'midSeries' ? <><Gem size={14} className="mr-1"/>中剧</> : 
+                                            tab === 'ai' ? <><Bot size={14} className="mr-1 text-yellow-400"/>AI顾问</> :
+                                            tab === 'overview' ? '宏观' :
+                                            tab === 'segments' ? '赛道' :
+                                            tab === 'content' ? '内容' :
+                                            tab === 'supply' ? '供给' :
+                                            tab === 'monetization' ? '变现' :
+                                            tab === 'users' ? '用户' :
+                                            tab === 'scenes' ? '场景' :
+                                            tab === 'psychology' ? '心理' :
+                                            tab === 'tech' ? '技术' : '战略'}
+                                        </button>
+                                    ))}
+                                </nav>
+                                <div className="flex space-x-2">
+                                    <button onClick={handleCopyImage} disabled={isExportingImage} className={`flex items-center px-3 py-2 rounded-md text-sm font-medium transition-colors border ${isExportingImage ? 'bg-slate-800 text-slate-600 border-slate-700 cursor-wait' : 'bg-slate-800 text-emerald-400 border-slate-700 hover:bg-slate-700 hover:border-emerald-500'}`} title="复制图片">
+                                        {isExportingImage ? <div className="w-4 h-4 border-2 border-slate-500 border-t-emerald-400 rounded-full animate-spin"></div> : <Copy size={16} />}
+                                        <span className="hidden lg:inline ml-2">复制</span>
+                                    </button>
+                                    <button onClick={handleExportImage} disabled={isExportingImage} className={`flex items-center px-3 py-2 rounded-md text-sm font-medium transition-colors border ${isExportingImage ? 'bg-slate-800 text-slate-600 border-slate-700 cursor-wait' : 'bg-slate-800 text-blue-400 border-slate-700 hover:bg-slate-700 hover:border-blue-500'}`} title="导出图片">
+                                        {isExportingImage ? <div className="w-4 h-4 border-2 border-slate-500 border-t-blue-400 rounded-full animate-spin"></div> : <Camera size={16} />}
+                                        <span className="hidden lg:inline ml-2">存图</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </header>
+
+                    {/* Mobile Nav */}
+                    <div className="md:hidden border-b border-slate-800 bg-slate-900 sticky top-16 z-40 px-4 py-2 flex justify-around overflow-x-auto">
+                        {['overview', 'segments', 'midSeries', 'content', 'supply', 'monetization', 'users', 'scenes', 'psychology', 'tech', 'strategy', 'ai'].map(tab => (
+                            <button
+                                key={tab}
+                                onClick={() => setActiveTab(tab)}
+                                className={`px-3 py-1.5 rounded text-xs font-medium transition-colors whitespace-nowrap ${activeTab === tab ? 'bg-blue-600 text-white' : 'text-slate-400'}`}
+                            >
+                                {tab === 'midSeries' ? '中剧' : 
+                                tab === 'ai' ? 'AI顾问' :
+                                tab === 'overview' ? '宏观' :
+                                tab === 'segments' ? '赛道' :
+                                tab === 'content' ? '内容' :
+                                tab === 'supply' ? '供给' :
+                                tab === 'monetization' ? '变现' :
+                                tab === 'users' ? '用户' :
+                                tab === 'scenes' ? '场景' :
+                                tab === 'psychology' ? '心理' :
+                                tab === 'tech' ? '技术' : '战略'}
+                            </button>
+                        ))}
+                    </div>
+
+                    {/* Main Content */}
+                    <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8" ref={mainContentRef}>
+                        {/* --- 1. Overview Tab --- */}
+                        {activeTab === 'overview' && (
+                            <div className="space-y-6 animate-fade-in">
+                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                                    <Card title="2025年行业总产值" value="8172.59 亿元" subtext="含全产业链条" icon={DollarSign} trend="up" trendValue="稳定复苏" color="blue" />
+                                    <Card title="微短剧市场规模" value="677.9 亿元" subtext="超越电影票房" icon={Smartphone} trend="up" trendValue="+34.40%" color="green" />
+                                    <Card title="漫剧爆发" value="224 亿元" subtext="技术驱动新赛道" icon={Zap} trend="up" trendValue="+270%" color="amber" />
+                                    <Card title="影视投融资" value="280 亿元" subtext="资本退潮" icon={Coins} trend="down" trendValue="-33.3%" color="red" />
+                                </div>
+                                <SectionTitle title="经济环境与影响 (2024 vs 2025)" icon={Activity} />
+                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                                    {economicData.map((item, idx) => <EconomicCard key={idx} data={item} />)}
+                                </div>
+                                <SectionTitle title="政策环境与法规变迁" icon={ShieldCheck} />
+                                <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
+                                    {policyData.map((item, idx) => <PolicyCard key={idx} data={item} />)}
+                                </div>
+                                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-8">
+                                    <div className="lg:col-span-2 bg-slate-800 p-6 rounded-xl border border-slate-700">
+                                        <h3 className="text-lg font-bold text-white mb-4">2025年全赛道规模对比 (亿元)</h3>
+                                        <div className="h-80">
+                                            <ResponsiveContainer width="100%" height="100%">
+                                                <BarChart data={macroData} layout="vertical" margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
+                                                    <CartesianGrid strokeDasharray="3 3" stroke="#334155" horizontal={false} />
+                                                    <XAxis type="number" stroke="#94a3b8" />
+                                                    <YAxis dataKey="name" type="category" stroke="#fff" width={80} tick={{fontSize: 12}} />
+                                                    <Tooltip contentStyle={{ backgroundColor: '#1e293b', borderColor: '#334155', color: '#fff' }} itemStyle={{ color: '#fff' }} />
+                                                    <Bar dataKey="value" radius={[0, 4, 4, 0]}>
+                                                        {macroData.map((entry, index) => <Cell key={`cell-${index}`} fill={entry.color} />)}
+                                                    </Bar>
+                                                </BarChart>
+                                            </ResponsiveContainer>
+                                        </div>
+                                    </div>
+                                    <div className="bg-slate-800 p-6 rounded-xl border border-slate-700">
+                                        <h3 className="text-lg font-bold text-white mb-4">市场份额演变 (2023-2025)</h3>
+                                        <div className="h-80">
+                                            <ResponsiveContainer width="100%" height="100%">
+                                                <AreaChart data={[
+                                                    { year: '2023', 微短剧: 8, 院线电影: 28, 长剧集: 35, 网络电影: 12, 漫剧: 2 },
+                                                    { year: '2024', 微短剧: 12, 院线电影: 22, 长剧集: 32, 网络电影: 8, 漫剧: 5 },
+                                                    { year: '2025', 微短剧: 18, 院线电影: 25, 长剧集: 30, 网络电影: 4, 漫剧: 10 },
+                                                ]}>
+                                                    <defs>
+                                                        <linearGradient id="colorShort" x1="0" y1="0" x2="0" y2="1">
+                                                            <stop offset="5%" stopColor="#ec4899" stopOpacity={0.8} />
+                                                            <stop offset="95%" stopColor="#ec4899" stopOpacity={0} />
+                                                        </linearGradient>
+                                                    </defs>
+                                                    <XAxis dataKey="year" stroke="#94a3b8" />
+                                                    <YAxis stroke="#94a3b8" />
+                                                    <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
+                                                    <Tooltip contentStyle={{ backgroundColor: '#1e293b', borderColor: '#334155' }} />
+                                                    <Area type="monotone" dataKey="微短剧" stackId="1" stroke="#ec4899" fill="url(#colorShort)" />
+                                                    <Area type="monotone" dataKey="院线电影" stackId="1" stroke="#3b82f6" fill="#3b82f6" fillOpacity={0.6} />
+                                                    <Area type="monotone" dataKey="漫剧" stackId="1" stroke="#f59e0b" fill="#f59e0b" fillOpacity={0.8} />
+                                                    <Legend iconType="circle" wrapperStyle={{fontSize: '12px'}} />
+                                                </AreaChart>
+                                            </ResponsiveContainer>
+                                        </div>
+                                        <p className="text-xs text-slate-400 mt-2">*微短剧与漫剧正在快速侵蚀传统内容份额</p>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* --- 2. Segments Tab --- */}
+                        {activeTab === 'segments' && (
+                            <div className="space-y-6 animate-fade-in">
+                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                                    {segmentDetails.map((seg, idx) => <SegmentCard key={idx} data={seg} />)}
+                                </div>
+                                <SectionTitle title="竞争格局与集中度分析" icon={PieIcon} />
+                                <div className="space-y-4">
+                                    {concentrationData.map((item, idx) => <ConcentrationRow key={idx} data={item} />)}
+                                </div>
+                                <div className="bg-slate-800 p-5 rounded-xl border border-slate-700 mt-6">
+                                    <h4 className="text-blue-400 font-bold mb-2 flex items-center"><TrendingUp className="mr-2" size={20} /> 赛道格局总结</h4>
+                                    <p className="text-slate-300 text-sm leading-relaxed mb-2">2025年呈现<strong>"K型分化"</strong>：以微短剧、漫剧、中剧为代表的<strong>"碎片化/技术化"</strong>内容爆发式增长（30%-270%）；而以网络电影、长剧集为代表的<strong>"传统长视频"</strong>陷入停滞或衰退。</p>
+                                    <p className="text-slate-300 text-sm leading-relaxed"><strong>集中度警示：</strong> 除院线电影外，各赛道CR3（头部平台/公司）均超过50%，网络电影与微短剧甚至出现“平台即行业”的寡头特征。平台通过高达50%-85%的自制/定制比例，已从单纯的渠道方转变为拥有绝对话语权的内容主宰。</p>
+                                </div>
+                            </div>
+                        )}
+                        
+                        {/* --- 3. Mid-Series Tab --- */}
+                        {activeTab === 'midSeries' && (
+                            <div className="space-y-8 animate-fade-in">
+                                <SectionTitle title="精品中剧：深度与口碑驱动的“价值堡垒”" icon={Gem} />
+                                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                                    <div className="lg:col-span-2 bg-slate-800 p-6 rounded-xl border border-slate-700">
+                                        <h4 className="text-white font-bold mb-4 flex items-center gap-2"><Radar size={18} className="text-emerald-400" /> 垂直类型数据化拆解</h4>
+                                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                                            {midSeriesVerticals.map((item, idx) => <MidSeriesVerticalCard key={idx} data={item} />)}
+                                        </div>
+                                    </div>
+                                    <div className="lg:col-span-1 bg-slate-800 p-6 rounded-xl border border-slate-700 flex flex-col justify-center items-center relative overflow-hidden">
+                                        <div className="absolute top-0 right-0 p-4 opacity-5 text-emerald-500"><Award size={100} /></div>
+                                        <h4 className="text-emerald-400 font-bold mb-2">核心用户画像</h4>
+                                        <div className="w-40 h-40 rounded-full border-4 border-emerald-500/30 flex items-center justify-center mb-4 relative">
+                                            <div className="text-center z-10">
+                                                <span className="text-3xl font-bold text-white block">70%</span>
+                                                <span className="text-xs text-slate-400">20-39岁</span>
+                                            </div>
+                                            <div className="absolute inset-0 rounded-full border-t-4 border-emerald-500 rotate-45"></div>
+                                        </div>
+                                        <div className="w-full space-y-3">
+                                            {midSeriesUserBehavior.map((stat, idx) => (
+                                                <div key={idx} className="flex justify-between items-center text-sm border-b border-white/5 pb-2 last:border-0">
+                                                    <span className="text-slate-400 flex items-center gap-2">
+                                                        <stat.icon size={14} className={`text-${stat.color}-400`} /> {stat.label}
+                                                    </span>
+                                                    <div className="text-right">
+                                                        <span className="block font-bold text-white">{stat.value}</span>
+                                                        <span className="block text-[10px] text-slate-500">{stat.desc}</span>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                </div>
+                                <div className="bg-slate-800 p-6 rounded-xl border border-slate-700">
+                                    <h4 className="text-white font-bold mb-6 flex items-center gap-2"><Link2 size={18} className="text-emerald-400" /> “口碑-价值” 转化闭环</h4>
+                                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 relative">
+                                        <div className="hidden md:block absolute top-1/2 left-1/3 -translate-y-1/2 -translate-x-1/2 text-slate-600"><ArrowRight size={24} /></div>
+                                        <div className="hidden md:block absolute top-1/2 left-2/3 -translate-y-1/2 -translate-x-1/2 text-slate-600"><ArrowRight size={24} /></div>
+                                        <div className="p-4 bg-emerald-900/10 border border-emerald-500/20 rounded-xl text-center">
+                                            <div className="inline-block p-3 rounded-full bg-emerald-500/20 text-emerald-400 mb-3"><Star size={24} /></div>
+                                            <h5 className="font-bold text-white mb-2">口碑筛选</h5>
+                                            <p className="text-xs text-slate-400">75% 用户视豆瓣≥8.0为入坑门槛</p>
+                                        </div>
+                                        <div className="p-4 bg-emerald-900/10 border border-emerald-500/20 rounded-xl text-center">
+                                            <div className="inline-block p-3 rounded-full bg-emerald-500/20 text-emerald-400 mb-3"><MessageSquare size={24} /></div>
+                                            <h5 className="font-bold text-white mb-2">深度发酵</h5>
+                                            <p className="text-xs text-slate-400">40% 核心用户参与知乎/小红书深度讨论</p>
+                                        </div>
+                                        <div className="p-4 bg-emerald-900/10 border border-emerald-500/20 rounded-xl text-center">
+                                            <div className="inline-block p-3 rounded-full bg-emerald-500/20 text-emerald-400 mb-3"><Gem size={24} /></div>
+                                            <h5 className="font-bold text-white mb-2">价值兑现</h5>
+                                            <p className="text-xs text-slate-400">LTV 是普通用户 2-3倍 (会员+超点+周边)</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* --- 4. Content Tab --- */}
+                        {activeTab === 'content' && (
+                            <div className="space-y-8 animate-fade-in">
+                                <SectionTitle title="内容生产与爆款方法论" icon={Clapperboard} />
+                                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                                    {[{
+                                        type: '精品中剧',
+                                        successFactor: ['强情节悬疑', '深度社会议题', '电影级制作'],
+                                        blueOcean: ['悬疑', '科幻', '现实主义'],
+                                        redOcean: ['古偶', '都市'],
+                                        insight: '“高口碑 = 高收益”。垂类题材更容易击穿圈层。',
+                                        color: 'emerald',
+                                        icon: Film
+                                    },
+                                    {
+                                        type: '精品微短剧',
+                                        successFactor: ['黄金3秒定律', '8-10集一高潮', '强情绪钩子'],
+                                        highROI: ['重生/复仇', '战神/赘婿', '闪婚/甜宠'],
+                                        insight: '“爽点 = 付费点”。完播率与付费率是唯二指标。',
+                                        color: 'pink',
+                                        icon: Smartphone
+                                    }].map((data, idx) => 
+                                        <div key={idx} className={`rounded-xl p-6 border flex flex-col h-full ${data.color === 'emerald' ? 'bg-emerald-900/20 border-emerald-500/30' : 'bg-pink-900/20 border-pink-500/30'}`}>
+                                            <div className="flex items-center gap-3 mb-6">
+                                                <div className={`p-3 rounded-full bg-black/20 ${data.color === 'emerald' ? 'text-emerald-400' : 'text-pink-400'}`}><data.icon size={28} /></div>
+                                                <h3 className="text-2xl font-bold text-white">{data.type}</h3>
+                                            </div>
+                                            <div className="mb-6">
+                                                <div className="text-xs text-slate-400 uppercase tracking-wider mb-3 flex items-center gap-1"><FlaskConical size={14} /> 爆款成功公式</div>
+                                                <div className="flex flex-wrap gap-2">
+                                                    {data.successFactor.map((item, idx) => <div key={idx} className={`px-3 py-2 rounded-lg text-sm font-bold border border-current ${data.color === 'emerald' ? 'text-emerald-400 bg-emerald-500/10' : 'text-pink-400 bg-pink-500/10'}`}>{item}</div>)}
+                                                </div>
+                                            </div>
+                                            <div className="grid grid-cols-2 gap-4 mb-6">
+                                                <div>
+                                                    <div className="text-xs text-slate-400 mb-2 flex items-center gap-1"><Anchor size={14} /> {data.color === 'emerald' ? '蓝海题材 (高口碑)' : '高ROI题材 (高转化)'}</div>
+                                                    <ul className="space-y-2">
+                                                        {(data.blueOcean || data.highROI).map((item, idx) => <li key={idx} className="text-sm text-white flex items-center"><span className={`w-2 h-2 rounded-full mr-2 ${data.color === 'emerald' ? 'bg-emerald-400' : 'bg-pink-400'}`}></span>{item}</li>)}
+                                                    </ul>
+                                                </div>
+                                                {data.redOcean && (
+                                                    <div>
+                                                        <div className="text-xs text-slate-500 mb-2 flex items-center gap-1"><AlertTriangle size={14} /> 红海题材 (需谨慎)</div>
+                                                        <ul className="space-y-2">
+                                                            {data.redOcean.map((item, idx) => <li key={idx} className="text-sm text-slate-400 flex items-center"><span className="w-2 h-2 rounded-full mr-2 bg-slate-600"></span>{item}</li>)}
+                                                        </ul>
+                                                    </div>
+                                                )}
+                                            </div>
+                                            <div className="mt-auto pt-4 border-t border-white/10 flex items-start gap-2">
+                                                <Lightbulb size={18} className={`shrink-0 mt-0.5 ${data.color === 'emerald' ? 'text-emerald-400' : 'text-pink-400'}`} />
+                                                <p className="text-sm text-slate-300 italic">{data.insight}</p>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                                <div className="bg-slate-800 p-6 rounded-xl border border-slate-700">
+                                     <h4 className="text-white font-bold mb-6 flex items-center gap-2"><Scale size={20} className="text-blue-400" /> 核心逻辑差异：慢钱 vs 快钱</h4>
+                                     <div className="flex flex-col md:flex-row items-center justify-between gap-8 relative">
+                                        <div className="hidden md:block absolute left-1/2 top-0 bottom-0 w-px bg-slate-700 -translate-x-1/2"></div>
+                                        <div className="md:hidden w-full h-px bg-slate-700"></div>
+                                        <div className="flex-1 text-center md:text-right md:pr-8">
+                                            <h5 className="text-emerald-400 font-bold text-lg mb-2">精品中剧</h5>
+                                            <p className="text-slate-400 text-sm mb-4">通过口碑发酵，赚取长尾价值</p>
+                                            <div className="space-y-3 flex flex-col md:items-end items-center">
+                                                {['豆瓣/知乎评分定生死', '12-24集 紧凑叙事', '高知女性 (20-39岁)'].map((txt, i) => <div key={i} className="px-3 py-1 bg-slate-900 rounded text-xs text-slate-300 border border-slate-600">{txt}</div>)}
+                                            </div>
+                                        </div>
+                                        <div className="flex-1 text-center md:text-left md:pl-8">
+                                            <h5 className="text-pink-400 font-bold text-lg mb-2">精品微短剧</h5>
+                                            <p className="text-slate-400 text-sm mb-4">通过投流买量，赚取即时ROI</p>
+                                            <div className="space-y-3 flex flex-col md:items-start items-center">
+                                                {['黄金3秒 + 情绪爽点', '8-10集 情绪高潮闭环', '下沉市场 (30岁+)'].map((txt, i) => <div key={i} className="px-3 py-1 bg-slate-900 rounded text-xs text-slate-300 border border-slate-600">{txt}</div>)}
+                                            </div>
+                                        </div>
+                                     </div>
+                                </div>
+                                <div className="mt-8 pt-8 border-t border-slate-700">
+                                    <div className="bg-slate-800 p-6 rounded-xl border border-slate-700">
+                                        <h4 className="text-white font-bold mb-4 flex items-center gap-2"><Search size={18} className="text-blue-400" /> 数据采集与情报体系</h4>
+                                        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                                            {dataIntelligence.map((item, idx) => (
+                                                <div key={idx} className={`p-4 rounded-lg border flex flex-col items-center text-center ${item.color === 'blue' ? 'bg-blue-900/10 border-blue-500/20' : item.color === 'purple' ? 'bg-purple-900/10 border-purple-500/20' : item.color === 'pink' ? 'bg-pink-900/10 border-pink-500/20' : 'bg-orange-900/10 border-orange-500/20'}`}>
+                                                    <div className={`p-2 rounded-full mb-2 ${item.color === 'blue' ? 'bg-blue-500/20 text-blue-400' : item.color === 'purple' ? 'bg-purple-500/20 text-purple-400' : item.color === 'pink' ? 'bg-pink-500/20 text-pink-400' : 'bg-orange-500/20 text-orange-400'}`}><item.icon size={20} /></div>
+                                                    <h5 className="text-sm font-bold text-white mb-2">{item.type}</h5>
+                                                    <div className="flex flex-wrap justify-center gap-1">
+                                                        {item.items.map((sub, sIdx) => <span key={sIdx} className="text-[10px] px-1.5 py-0.5 bg-black/20 rounded text-slate-300">{sub}</span>)}
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* --- 5. Supply Tab --- */}
+                        {activeTab === 'supply' && (
+                            <div className="space-y-6 animate-fade-in">
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                    {supplyStats.map((stat, idx) => <SupplyCard key={idx} data={stat} />)}
+                                </div>
+                                <SectionTitle title="全赛道题材生态位对比 (占比%)" icon={Crosshair} />
+                                <div className="bg-slate-800 p-6 rounded-xl border border-slate-700">
+                                    <div className="h-80">
+                                        <ResponsiveContainer width="100%" height="100%">
+                                            <BarChart data={genreComparisonData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
+                                                <CartesianGrid strokeDasharray="3 3" stroke="#334155" vertical={false} />
+                                                <XAxis dataKey="name" stroke="#94a3b8" />
+                                                <YAxis stroke="#94a3b8" />
+                                                <Tooltip contentStyle={{ backgroundColor: '#1e293b', borderColor: '#334155', color: '#fff' }} />
+                                                <Legend />
+                                                <Bar dataKey="院线电影" fill="#3b82f6" name="院线电影" />
+                                                <Bar dataKey="微短剧" fill="#ec4899" name="微短剧" />
+                                                <Bar dataKey="长剧集" fill="#8b5cf6" name="长剧集" />
+                                            </BarChart>
+                                        </ResponsiveContainer>
+                                    </div>
+                                    <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-4 text-xs text-slate-300 bg-slate-900/50 p-3 rounded">
+                                        <div><span className="text-blue-400 font-bold">电影：</span> 动画/奇幻(48.6%)占据半壁江山，视效大片是核心壁垒。</div>
+                                        <div><span className="text-pink-400 font-bold">微短剧：</span> 甜宠(32%)虽下滑仍是主力，悬疑/刑侦(22%)异军突起。</div>
+                                        <div><span className="text-purple-400 font-bold">长剧集：</span> 古装/历史(30%)回暖，女频IP是最大公约数。</div>
+                                    </div>
+                                </div>
+                                <SectionTitle title="IP 改编效率与依赖度矩阵" icon={BookOpen} />
+                                <div className="bg-slate-800 p-6 rounded-xl border border-slate-700">
+                                    <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                                        {ipAnalysisData.map((item, idx) => (
+                                            <div key={idx} className="relative p-6 border border-slate-600 rounded-xl bg-slate-900/30">
+                                                <div className="absolute top-0 right-0 px-3 py-1 bg-slate-700 text-slate-300 text-xs rounded-bl-xl font-bold">{item.name}</div>
+                                                <div className="grid grid-cols-2 gap-4 text-center">
+                                                    <div><div className="text-xs text-slate-500 mb-1">IP 占比</div><div className="text-2xl font-bold text-white">{item.ipShare}%</div></div>
+                                                    <div><div className="text-xs text-slate-500 mb-1">成功率</div><div className={`text-2xl font-bold ${item.successRate < item.originalSuccess ? 'text-red-400' : 'text-green-400'}`}>{item.successRate}%</div></div>
+                                                </div>
+                                                <div className="mt-4 pt-4 border-t border-slate-700 flex justify-between items-center text-sm">
+                                                    <span className="text-slate-400">原创成功率: <span className="text-white">{item.originalSuccess}%</span></span>
+                                                    <span className={`px-2 py-0.5 rounded text-xs font-bold ${item.name === '微短剧' ? 'bg-red-900/50 text-red-400' : item.name === '长剧集' ? 'bg-purple-900/50 text-purple-400' : 'bg-green-900/50 text-green-400'}`}>{item.label}</span>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                    <div className="mt-6 flex items-start gap-2 text-sm text-slate-400 bg-amber-900/10 border border-amber-900/30 p-3 rounded">
+                                        <AlertTriangle size={16} className="text-amber-500 shrink-0 mt-0.5" />
+                                        <p><strong>微短剧警示：</strong> 网文IP“水土不服”，改编成功率(12%)远低于原创(23%)。相比之下，长剧集依靠《国色芳华》等头部IP实现品牌联名爆发，IP商业价值最稳健。</p>
+                                    </div>
+                                </div>
+                                <div className="mt-8 pt-8 border-t border-slate-700">
+                                    <SectionTitle title="创作决策实验室：标签、套路与情感" icon={FlaskConical} />
+                                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+                                        <div className="bg-slate-800 p-6 rounded-xl border border-slate-700">
+                                            <h4 className="text-white font-bold mb-4 flex items-center gap-2"><Flame size={18} className="text-orange-500" /> 微短剧核心梗：流量 vs 变现</h4>
+                                            <div className="h-64">
+                                                <ResponsiveContainer width="100%" height="100%">
+                                                    <ScatterChart margin={{ top: 20, right: 20, bottom: 20, left: 0 }}>
+                                                        <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
+                                                        <XAxis type="number" dataKey="ctr" name="点击率" unit="%" stroke="#94a3b8"><label value="点击率 (流量)" offset={0} position="bottom" fill="#94a3b8" /></XAxis>
+                                                        <YAxis type="number" dataKey="conversion" name="转化率" unit="%" stroke="#94a3b8"><label value="转化率 (变现)" angle={-90} position="left" fill="#94a3b8" /></YAxis>
+                                                        <ZAxis type="number" dataKey="z" range={[100, 300]} name="热度" />
+                                                        <Tooltip cursor={{ strokeDasharray: '3 3' }} contentStyle={{ backgroundColor: '#1e293b', borderColor: '#334155' }} />
+                                                        <Scatter name="核心梗" data={tropeData} fill="#ec4899">
+                                                            {tropeData.map((entry, index) => <Cell key={`cell-${index}`} fill={['#ec4899', '#f59e0b', '#10b981', '#3b82f6', '#8b5cf6'][index % 5]} />)}
+                                                        </Scatter>
+                                                    </ScatterChart>
+                                                </ResponsiveContainer>
+                                            </div>
+                                            <p className="text-xs text-slate-400 mt-2 text-center">*“身份反转”双高，“霸总追妻”转化疲软。点击率高不代表赚钱。</p>
+                                        </div>
+                                        <div className="bg-slate-800 p-6 rounded-xl border border-slate-700">
+                                            <h4 className="text-white font-bold mb-4 flex items-center gap-2"><Smile size={18} className="text-yellow-400" /> 情感调性 vs 用户留存</h4>
+                                            <div className="h-64">
+                                                <ResponsiveContainer width="100%" height="100%">
+                                                    <BarChart data={emotionalRetentionData} layout="vertical" margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
+                                                        <CartesianGrid strokeDasharray="3 3" stroke="#334155" horizontal={false} />
+                                                        <XAxis type="number" stroke="#94a3b8" />
+                                                        <YAxis dataKey="name" type="category" stroke="#fff" width={80} />
+                                                        <Tooltip contentStyle={{ backgroundColor: '#1e293b', borderColor: '#334155' }} />
+                                                        <Legend />
+                                                        <Bar dataKey="cool" name="爽感主导 (即时满足)" fill="#ec4899" radius={[0, 4, 4, 0]} />
+                                                        <Bar dataKey="emotional" name="情感起伏 (延迟满足)" fill="#3b82f6" radius={[0, 4, 4, 0]} />
+                                                    </BarChart>
+                                                </ResponsiveContainer>
+                                            </div>
+                                            <div className="mt-2 flex items-center justify-between text-xs text-slate-300 bg-slate-900/50 p-2 rounded">
+                                                <div className="flex items-center"><Frown size={14} className="mr-1 text-slate-500" /> 虐心催泪：完播率58% (最高)，但付费仅0.8%。</div>
+                                                <div className="text-green-400">策略：前爽后虐，长线钓鱼。</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div className="mt-8">
+                                    <SectionTitle title="头部内容特征对比 (TOP 50 Analysis)" icon={Crown} />
+                                    <Top50Comparison />
+                                </div>
+                            </div>
+                        )}
+
+                        {/* --- 6. Monetization Tab --- */}
+                        {activeTab === 'monetization' && (
+                            <div className="space-y-6 animate-fade-in">
+                                <SectionTitle title="商业模式与付费效率分析" icon={Wallet} />
+                                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                                    {monetizationData.map((item, idx) => <MonetizationCard key={idx} data={item} />)}
+                                </div>
+                                <div className="bg-slate-800 p-5 rounded-xl border border-slate-700 mt-6">
+                                    <h4 className="text-emerald-400 font-bold mb-2 flex items-center"><Gem className="mr-2" size={20} /> 变现洞察</h4>
+                                    <p className="text-slate-300 text-sm leading-relaxed mb-2"><strong>微短剧 (IAA主导):</strong> 12%的IAP付费率意味着绝大多数用户仍在看广告。虽然单月ARPU (15-29元) 看起来不高，但考虑到极低的内容成本和极高的周转率，ROI依然可观。未来增长点在于提升付费转化率。</p>
+                                    <p className="text-slate-300 text-sm leading-relaxed mb-2"><strong>院线电影 (一锤子买卖):</strong> 100%付费率是优势也是劣势。442元的年均ARPU全靠高客单价支撑，但“兴趣→决策”的转化链条极长，极易受口碑影响。复购率(45%)是三大赛道中最低的。</p>
+                                    <p className="text-slate-300 text-sm leading-relaxed"><strong>长剧集 (长期主义):</strong> 会员订阅制提供了最稳定的现金流。虽然单月ARPU (20-25元) 不算高，但60%的续费率保证了极高的LTV (生命周期价值)。</p>
+                                </div>
+                                <div className="mt-8 pt-8 border-t border-slate-700">
+                                    <SectionTitle title="全链路变现模式矩阵 (Revenue Models)" icon={Database} />
+                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                                        {monetizationModels.map((item, idx) => <MonetizationModelCard key={idx} data={item} />)}
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* --- 7. Users Tab --- */}
+                        {activeTab === 'users' && (
+                            <div className="space-y-6 animate-fade-in">
+                                <SectionTitle title="全赛道用户画像精细化分析" icon={Users} />
+                                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                                    <div className="bg-slate-800 p-6 rounded-xl border border-slate-700 flex flex-col">
+                                        <h3 className="text-white font-bold mb-4 text-center">性别偏好光谱 (女 → 男)</h3>
+                                        <div className="space-y-3 flex-grow">
+                                            {genderDetailedData.map((item, idx) => (
+                                                <div key={idx} className="relative pt-1">
+                                                    <div className="flex justify-between text-xs mb-1">
+                                                        <span className="text-slate-300 font-medium">{item.name}</span>
+                                                        <span className="text-slate-400">{item.female}% 女 / {item.male}% 男</span>
+                                                    </div>
+                                                    <div className="flex h-3 rounded-full overflow-hidden bg-slate-700 relative group">
+                                                        <div style={{width: `${item.female}%`, backgroundColor: item.color}} className="h-full"></div>
+                                                        <div style={{width: `${item.male}%`}} className="h-full bg-slate-600/50"></div>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                        <div className="mt-6 pt-4 border-t border-slate-700">
+                                            <div className="flex items-center justify-between mb-2">
+                                                <span className="text-sm font-bold text-pink-400 flex items-center gap-1"><Heart size={14} /> 微短剧 TGI 偏好指数</span>
+                                                <span className="text-xs text-slate-500">数值 > 100 代表强偏好</span>
+                                            </div>
+                                            <div className="flex items-end gap-4 h-24">
+                                                {tgiData.map((item, idx) => (
+                                                    <div key={idx} className="flex-1 flex flex-col justify-end items-center group">
+                                                        <div className="w-full rounded-t-lg transition-all duration-500 hover:opacity-90 flex items-end justify-center pb-1" style={{ height: `${(item.value / 160) * 100}%`, backgroundColor: item.fill }}>
+                                                            <span className="text-white font-bold drop-shadow-md">{item.value}</span>
+                                                        </div>
+                                                        <span className="text-xs mt-1 text-slate-400">{item.name}性</span>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                            <p className="text-xs text-slate-400 mt-2">*女性用户虽然占比仅52%，但活跃度(TGI 159)远超男性，是社交传播的核心推手。</p>
+                                        </div>
+                                    </div>
+                                    <div className="bg-slate-800 p-6 rounded-xl border border-slate-700 overflow-y-auto max-h-[500px]">
+                                        <h3 className="text-white font-bold mb-4 text-center">核心消费人群定位</h3>
+                                        <div className="space-y-3">
+                                            {ageProfileData.map((item, idx) => {
+                                                const colorClass = item.color === 'pink' ? 'bg-pink-900/30 text-pink-400 border-pink-700' : item.color === 'blue' ? 'bg-blue-900/30 text-blue-400 border-blue-700' : item.color === 'purple' ? 'bg-purple-900/30 text-purple-400 border-purple-700' : 'bg-slate-700/50 text-slate-400 border-slate-600';
+                                                return (
+                                                    <div key={idx} className={`p-3 rounded-lg border flex items-center gap-3 ${colorClass}`}>
+                                                        <div className="p-2 bg-black/20 rounded-full shrink-0"><item.icon size={18} /></div>
+                                                        <div className="flex-1 min-w-0">
+                                                            <div className="flex justify-between items-center mb-1">
+                                                                <span className="font-bold text-sm truncate">{item.name}</span>
+                                                                <span className="text-xs opacity-70 border border-current px-1.5 py-0.5 rounded">Core: {item.core}</span>
+                                                            </div>
+                                                            <div className="text-xs opacity-80 mb-1">次核心: {item.secondary}</div>
+                                                            <div className="text-xs opacity-60 leading-tight">{item.desc}</div>
+                                                        </div>
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+                                    </div>
+                                </div>
+                                <div className="mt-8 pt-8 border-t border-slate-700">
+                                    <SectionTitle title="高价值用户战略分层 (Strategic User Segments)" icon={Target} />
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                        {strategicUserSegments.map((item, idx) => (
+                                            <div key={idx} className={`rounded-xl p-6 border relative overflow-hidden flex flex-col justify-between h-full ${item.color === 'emerald' ? 'bg-emerald-900/20 border-emerald-500/30' : 'bg-pink-900/20 border-pink-500/30'}`}>
+                                                <div className={`absolute top-0 right-0 p-4 opacity-10 ${item.color === 'emerald' ? 'text-emerald-500' : 'text-pink-500'}`}><item.icon size={120} /></div>
+                                                <div className="relative z-10 mb-4">
+                                                    <div className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-bold mb-2 ${item.color === 'emerald' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-pink-500/20 text-pink-400'}`}>{item.tag}</div>
+                                                    <h3 className="text-2xl font-bold text-white">{item.title}</h3>
+                                                </div>
+                                                <div className="relative z-10 space-y-4">
+                                                    <div className="bg-black/20 rounded-lg p-3">
+                                                        <div className="text-xs text-slate-400 mb-1">核心人群画像</div>
+                                                        <div className="text-white font-medium">{item.core}</div>
+                                                    </div>
+                                                    <div className="space-y-2">
+                                                        {item.traits.map((trait, tIdx) => (
+                                                            <div key={tIdx} className="flex items-center text-sm text-slate-300">
+                                                                {tIdx === 0 ? <GraduationCap size={16} className="mr-2 opacity-70" /> : tIdx === 1 ? <MessageSquare size={16} className="mr-2 opacity-70" /> : <Zap size={16} className="mr-2 opacity-70" />}
+                                                                {trait}
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                    <div className={`mt-4 pt-4 border-t ${item.color === 'emerald' ? 'border-emerald-500/30' : 'border-pink-500/30'} flex justify-between items-center`}>
+                                                        <span className="text-sm text-slate-400">战略价值</span>
+                                                        <span className={`font-bold ${item.color === 'emerald' ? 'text-emerald-300' : 'text-pink-300'}`}>{item.value}</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                                <div className="mt-8 pt-8 border-t border-slate-700">
+                                    <SectionTitle title="城市等级与下沉市场渗透" icon={MapPin} />
+                                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                        {cityTierData.map((item, idx) => <CityTierCard key={idx} data={item} />)}
+                                    </div>
+                                </div>
+                                <div className="bg-gradient-to-r from-slate-800 to-slate-900 p-6 rounded-xl border border-slate-700 mt-6">
+                                    <h4 className="text-yellow-400 font-bold mb-4 flex items-center gap-2"><Target size={20} /> 微短剧商业悖论：分裂的平行宇宙</h4>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                        <div className="bg-pink-900/10 border border-pink-500/30 p-4 rounded-xl flex flex-col items-center text-center">
+                                            <div className="p-3 bg-pink-500/20 rounded-full mb-3 text-pink-400"><UserPlus size={24} /></div>
+                                            <h5 className="text-pink-400 font-bold mb-1">红果/免费模式</h5>
+                                            <div className="text-2xl font-bold text-white mb-2">20-29岁 女性</div>
+                                            <p className="text-sm text-pink-200/70">极致年轻化 (TGI 263)，贡献了巨大的日活与播放量，但付费意愿极低，习惯IAA（看广告解锁）。</p>
+                                        </div>
+                                        <div className="bg-blue-900/10 border border-blue-500/30 p-4 rounded-xl flex flex-col items-center text-center">
+                                            <div className="p-3 bg-blue-500/20 rounded-full mb-3 text-blue-400"><CreditCard size={24} /></div>
+                                            <h5 className="text-blue-400 font-bold mb-1">付费/IAP模式</h5>
+                                            <div className="text-2xl font-bold text-white mb-2">41岁+ 男性</div>
+                                            <p className="text-sm text-blue-200/70">真正的金主。占比虽非主流，但贡献了行业70-80%的直接充值流水。中老年群体付费增速领跑全场。</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* --- 8. Scenes Tab --- */}
+                        {activeTab === 'scenes' && (
+                            <div className="space-y-6 animate-fade-in">
+                                <SectionTitle title="场景即需求：内容形态的“场”与“景”" icon={Coffee} />
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                    <div className="bg-slate-800 p-6 rounded-xl border border-pink-900/30 relative overflow-hidden">
+                                        <div className="absolute top-0 right-0 p-4 opacity-10 text-pink-500"><Smartphone size={80} /></div>
+                                        <h3 className="text-lg font-bold text-pink-400 mb-4 flex items-center"><MapPin size={18} className="mr-2"/> 微短剧：碎片化填充</h3>
+                                        <div className="h-48">
+                                            <ResponsiveContainer width="100%" height="100%">
+                                                <PieChart>
+                                                    <Pie data={scenesMicro} cx="50%" cy="50%" innerRadius={40} outerRadius={70} paddingAngle={2} dataKey="value">
+                                                        {scenesMicro.map((entry, index) => <Cell key={`cell-${index}`} fill={entry.fill} />)}
+                                                    </Pie>
+                                                    <Tooltip contentStyle={{ backgroundColor: '#1e293b', borderColor: '#334155' }} />
+                                                    <Legend layout="vertical" verticalAlign="middle" align="right" wrapperStyle={{fontSize: '10px'}}/>
+                                                </PieChart>
+                                            </ResponsiveContainer>
+                                        </div>
+                                        <p className="text-xs text-slate-300 mt-2"><strong>通勤与缝隙：</strong> 地铁、午休、睡前。随时中断，随时续看。</p>
+                                    </div>
+                                    <div className="bg-slate-800 p-6 rounded-xl border border-blue-900/30 relative overflow-hidden">
+                                        <div className="absolute top-0 right-0 p-4 opacity-10 text-blue-500"><Ticket size={80} /></div>
+                                        <h3 className="text-lg font-bold text-blue-400 mb-4 flex items-center"><Building2 size={18} className="mr-2"/> 电影：仪式感社交</h3>
+                                        <div className="h-48">
+                                            <ResponsiveContainer width="100%" height="100%">
+                                                <PieChart>
+                                                    <Pie data={scenesMovie} cx="50%" cy="50%" innerRadius={40} outerRadius={70} paddingAngle={2} dataKey="value">
+                                                        {scenesMovie.map((entry, index) => <Cell key={`cell-${index}`} fill={entry.fill} />)}
+                                                    </Pie>
+                                                    <Tooltip contentStyle={{ backgroundColor: '#1e293b', borderColor: '#334155' }} />
+                                                    <Legend layout="vertical" verticalAlign="middle" align="right" wrapperStyle={{fontSize: '10px'}}/>
+                                                </PieChart>
+                                            </ResponsiveContainer>
+                                        </div>
+                                        <p className="text-xs text-slate-300 mt-2"><strong>影院主导：</strong> 65% 为影院社交，强调沉浸与共同经历。</p>
+                                    </div>
+                                    <div className="bg-slate-800 p-6 rounded-xl border border-purple-900/30 relative overflow-hidden">
+                                        <div className="absolute top-0 right-0 p-4 opacity-10 text-purple-500"><Sofa size={80} /></div>
+                                        <h3 className="text-lg font-bold text-purple-400 mb-4 flex items-center"><Sofa size={18} className="mr-2"/> 长剧集：家庭与沉浸</h3>
+                                        <div className="h-48">
+                                            <ResponsiveContainer width="100%" height="100%">
+                                                <PieChart>
+                                                    <Pie data={scenesSeries} cx="50%" cy="50%" innerRadius={40} outerRadius={70} paddingAngle={2} dataKey="value">
+                                                        {scenesSeries.map((entry, index) => <Cell key={`cell-${index}`} fill={entry.fill} />)}
+                                                    </Pie>
+                                                    <Tooltip contentStyle={{ backgroundColor: '#1e293b', borderColor: '#334155' }} />
+                                                    <Legend layout="vertical" verticalAlign="middle" align="right" wrapperStyle={{fontSize: '10px'}}/>
+                                                </PieChart>
+                                            </ResponsiveContainer>
+                                        </div>
+                                        <p className="text-xs text-slate-300 mt-2"><strong>客厅回归：</strong> 晚间黄金档与周末午后，大屏体验回归。</p>
+                                    </div>
+                                </div>
+                                <div className="bg-slate-800 p-6 rounded-xl border border-slate-700 mt-6">
+                                    <h3 className="text-white font-bold mb-6 flex items-center gap-2"><Laptop size={20} className="text-teal-400"/> 设备使用偏好差异：屏幕决定形态</h3>
+                                    <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                                        {devicePreferenceData.map((item, idx) => (
+                                            <div key={idx} className="relative">
+                                                <div className="flex justify-between items-center mb-2">
+                                                    <span className="text-sm font-bold text-white flex items-center gap-2">{item.name}</span>
+                                                    <span className="text-xs text-slate-400">{item.desc}</span>
+                                                </div>
+                                                <div className="flex h-12 rounded-lg overflow-hidden border border-slate-600">
+                                                    <div className="flex items-center justify-center text-xs font-bold text-white transition-all duration-500" style={{ width: `${item.mobile}%`, backgroundColor: item.color }}>{item.mobile > 10 && `移动端 ${item.mobile}%`}</div>
+                                                    <div className="flex items-center justify-center text-xs font-bold text-slate-300 bg-slate-700 transition-all duration-500" style={{ width: `${item.bigScreen}%` }}>{item.bigScreen > 10 && `大屏 ${item.bigScreen}%`}</div>
+                                                </div>
+                                                <div className="flex justify-between text-xs text-slate-500 mt-1 px-1">
+                                                    <span><Smartphone size={12} className="inline mr-1"/>手机/平板</span>
+                                                    <span><Tv size={12} className="inline mr-1"/>电视/影院</span>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                    <div className="mt-6 p-4 bg-slate-900/50 rounded-lg border-l-4 border-teal-500 text-sm text-slate-300 flex items-start gap-3">
+                                        <TrainFront size={20} className="text-teal-400 mt-0.5 shrink-0"/>
+                                        <div>
+                                            <strong>场景决定产品设计：</strong> 
+                                            <ul className="list-disc list-inside mt-1 space-y-1 text-xs text-slate-400">
+                                                <li>微短剧 (95% 移动端) → 竖屏构图 + 大字幕 + 高饱和度 (适应户外强光与小屏)。</li>
+                                                <li>院线电影 (90% 影院) → 宽银幕美学 + 环绕声设计 (极致沉浸)。</li>
+                                                <li>长剧集 (60% 电视) → 4K画质 + 多屏兼容 (适应家庭环境)。</li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* --- 9. Psychology Tab --- */}
+                        {activeTab === 'psychology' && (
+                            <div className="space-y-6 animate-fade-in">
+                                <SectionTitle title="深层心理动机：为什么我们会上瘾？" icon={BrainCircuit} />
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                    <div className="bg-slate-800 p-6 rounded-xl border border-pink-900/30 relative overflow-hidden">
+                                        <div className="absolute top-0 right-0 p-4 opacity-10 text-pink-500"><Smartphone size={80} /></div>
+                                        <h3 className="text-lg font-bold text-pink-400 mb-4 flex items-center"><Sparkles size={18} className="mr-2"/> 微短剧：心理代偿</h3>
+                                        <div className="h-40">
+                                            <ResponsiveContainer width="100%" height="100%">
+                                                <PieChart>
+                                                    <Pie data={motivationMicroData} cx="50%" cy="50%" innerRadius={30} outerRadius={60} paddingAngle={2} dataKey="value">
+                                                        {motivationMicroData.map((entry, index) => <Cell key={`cell-${index}`} fill={entry.fill} />)}
+                                                    </Pie>
+                                                    <Tooltip contentStyle={{ backgroundColor: '#1e293b', borderColor: '#334155' }} />
+                                                    <Legend layout="vertical" verticalAlign="middle" align="right" wrapperStyle={{fontSize: '10px'}}/>
+                                                </PieChart>
+                                            </ResponsiveContainer>
+                                        </div>
+                                        <p className="text-xs text-slate-300 mt-2"><strong>68% 娱乐解压：</strong> 极致碎片化填充时间缝隙。“霸总/逆袭”提供即时情绪刺激与阶层跨越幻想。</p>
+                                    </div>
+                                    <div className="bg-slate-800 p-6 rounded-xl border border-blue-900/30 relative overflow-hidden">
+                                        <div className="absolute top-0 right-0 p-4 opacity-10 text-blue-500"><Film size={80} /></div>
+                                        <h3 className="text-lg font-bold text-blue-400 mb-4 flex items-center"><MessageCircle size={18} className="mr-2"/> 电影：社交货币</h3>
+                                        <div className="h-40">
+                                            <ResponsiveContainer width="100%" height="100%">
+                                                <PieChart>
+                                                    <Pie data={motivationMovieData} cx="50%" cy="50%" innerRadius={40} outerRadius={60} paddingAngle={2} dataKey="value">
+                                                        {motivationMovieData.map((entry, index) => <Cell key={`cell-${index}`} fill={entry.fill} />)}
+                                                    </Pie>
+                                                    <Tooltip contentStyle={{ backgroundColor: '#1e293b', borderColor: '#334155' }} />
+                                                </PieChart>
+                                            </ResponsiveContainer>
+                                        </div>
+                                        <p className="text-xs text-slate-300 mt-2"><strong>35% 社交体验：</strong> 相比2019年大幅提升。不仅是看电影，更是“约会/聚会/打卡”的载体。</p>
+                                    </div>
+                                    <div className="bg-slate-800 p-6 rounded-xl border border-purple-900/30 relative overflow-hidden">
+                                        <div className="absolute top-0 right-0 p-4 opacity-10 text-purple-500"><Tv size={80} /></div>
+                                        <h3 className="text-lg font-bold text-purple-400 mb-4 flex items-center"><Heart size={18} className="mr-2"/> 长剧集：情感沉浸</h3>
+                                        <div className="space-y-4 pt-4">
+                                            <div>
+                                                <div className="flex justify-between text-xs text-slate-300 mb-1"><span>情感沉浸</span><span className="font-bold">45%</span></div>
+                                                <div className="w-full bg-slate-700 rounded-full h-2"><div className="bg-purple-500 h-2 rounded-full" style={{width: '45%'}}></div></div>
+                                            </div>
+                                            <div>
+                                                <div className="flex justify-between text-xs text-slate-300 mb-1"><span>习惯陪伴</span><span className="font-bold">30%</span></div>
+                                                <div className="w-full bg-slate-700 rounded-full h-2"><div className="bg-purple-400 h-2 rounded-full" style={{width: '30%'}}></div></div>
+                                            </div>
+                                        </div>
+                                        <p className="text-xs text-slate-300 mt-8"><strong>陪伴感：</strong> 追剧已成为生活方式。用户粘性极高但拉新成本高昂。</p>
+                                    </div>
+                                </div>
+                                <div className="bg-slate-800 p-6 rounded-xl border border-slate-700 mt-6">
+                                    <h3 className="text-white font-bold mb-6 flex items-center gap-2"><Target size={20} className="text-red-400"/> 消费决策天平翻转 (2019 vs 2025)</h3>
+                                    <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                                        {decisionFactorData.map((item, idx) => (
+                                            <div key={idx} className="relative">
+                                                <div className="flex justify-between items-end mb-2">
+                                                    <span className="text-sm font-bold text-slate-300">{item.name}</span>
+                                                    <span className={`text-xs font-bold px-1.5 py-0.5 rounded ${item.change > 0 ? 'bg-green-900/50 text-green-400' : 'bg-red-900/50 text-red-400'}`}>{item.change > 0 ? '+' : ''}{item.change}%</span>
+                                                </div>
+                                                <div className="h-32 flex items-end justify-center gap-4 bg-slate-900/30 rounded-lg p-4 border border-slate-700/50">
+                                                    <div className="w-12 flex flex-col justify-end items-center group">
+                                                        <div className="text-xs text-slate-500 mb-1 opacity-60">2019</div>
+                                                        <div className="w-full bg-slate-600 rounded-t transition-all hover:bg-slate-500" style={{height: `${item.y2019}%`}}></div>
+                                                        <div className="text-xs font-bold text-slate-400 mt-1">{item.y2019}%</div>
+                                                    </div>
+                                                    <div className="w-12 flex flex-col justify-end items-center group">
+                                                        <div className="text-xs text-slate-500 mb-1 opacity-60">2025</div>
+                                                        <div className={`w-full rounded-t transition-all ${item.change > 0 ? 'bg-green-500 hover:bg-green-400' : 'bg-red-500 hover:bg-red-400'}`} style={{height: `${item.y2025}%`}}></div>
+                                                        <div className={`text-xs font-bold mt-1 ${item.change > 0 ? 'text-green-400' : 'text-red-400'}`}>{item.y2025}%</div>
+                                                    </div>
+                                                </div>
+                                                <div className="text-center mt-3 text-xs text-slate-400 font-medium">"{item.desc}"</div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                    <div className="mt-6 p-4 bg-slate-900/50 rounded-lg border-l-4 border-yellow-500 text-sm text-slate-300">
+                                        <strong>核心洞察：</strong> "流量明星+大IP" 模式彻底失灵。观众不再为"人"买单，而是为"创意与口碑"投票。尤其是微短剧，算法推荐权重高达35%，"刷到什么看什么"重构了触达逻辑。
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* --- 10. Tech Tab --- */}
+                        {activeTab === 'tech' && (
+                            <div className="space-y-8 animate-fade-in">
+                                <SectionTitle title="AIGC与虚拟制作的降本增效" icon={Zap} />
+                                <div className="bg-slate-800 p-6 rounded-xl border border-slate-700">
+                                    <div className="flex flex-col md:flex-row items-center justify-between gap-8">
+                                        <div className="w-full md:w-1/2">
+                                            <h3 className="text-lg font-bold text-white mb-4">成本结构革命对比</h3>
+                                            <div className="space-y-4">
+                                                {techCostData.map((item, idx) => 
+                                                    <div key={idx}>
+                                                        <div className="flex justify-between text-sm mb-1">
+                                                            <span className="text-slate-300">{item.category}</span>
+                                                            <span className="text-white font-bold">{item.label}</span>
+                                                        </div>
+                                                        <div className="w-full bg-slate-700 rounded-full h-2.5">
+                                                            <div className={`h-2.5 rounded-full ${idx % 2 === 0 ? 'bg-slate-500' : 'bg-green-500'}`} style={{ width: idx < 2 ? `${(item.cost/3500)*100}%` : `${(item.cost/250000)*100}%` }}></div>
+                                                        </div>
+                                                    </div>
+                                                )}
+                                            </div>
+                                            <p className="text-xs text-slate-400 mt-4">* AI使漫剧成本降至传统模式的 1/10，产能爆发。</p>
+                                        </div>
+                                        <div className="w-full md:w-1/2 grid grid-cols-2 gap-4">
+                                            <div className="bg-slate-900 p-4 rounded-lg text-center">
+                                                <div className="text-2xl font-bold text-green-400">-50%</div>
+                                                <div className="text-xs text-slate-400">虚拟制作周期压缩</div>
+                                            </div>
+                                            <div className="bg-slate-900 p-4 rounded-lg text-center">
+                                                <div className="text-2xl font-bold text-green-400">-65%</div>
+                                                <div className="text-xs text-slate-400">虚拟拍摄成本下降</div>
+                                            </div>
+                                            <div className="bg-slate-900 p-4 rounded-lg text-center">
+                                                <div className="text-2xl font-bold text-green-400">40%</div>
+                                                <div className="text-xs text-slate-400">剧本创作效率提升(AI)</div>
+                                            </div>
+                                            <div className="bg-slate-900 p-4 rounded-lg text-center">
+                                                <div className="text-2xl font-bold text-green-400">85%</div>
+                                                <div className="text-xs text-slate-400">5G渗透率(移动体验)</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* --- 11. Strategy Tab --- */}
+                        {activeTab === 'strategy' && (
+                            <div className="space-y-8 animate-fade-in">
+                                <SectionTitle title="战略洞察：双赛道制胜之道 (Strategy & Growth)" icon={Lightbulb} />
+                                <div className="bg-slate-800 p-6 rounded-xl border border-slate-700">
+                                    <h4 className="text-white font-bold mb-4 flex items-center gap-2"><TrendingUp size={20} className="text-pink-400"/> 微短剧百亿增长轨迹 (2023-2027E)</h4>
+                                    <div className="h-64">
+                                        <ResponsiveContainer width="100%" height="100%">
+                                            <AreaChart data={microGrowthData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
+                                                <defs>
+                                                    <linearGradient id="colorGrowth" x1="0" y1="0" x2="0" y2="1">
+                                                        <stop offset="5%" stopColor="#ec4899" stopOpacity={0.8}/>
+                                                        <stop offset="95%" stopColor="#ec4899" stopOpacity={0}/>
+                                                    </linearGradient>
+                                                </defs>
+                                                <XAxis dataKey="year" stroke="#94a3b8" />
+                                                <YAxis stroke="#94a3b8" label={{ value: '亿元', angle: -90, position: 'insideLeft', fill: '#94a3b8' }}/>
+                                                <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
+                                                <Tooltip contentStyle={{ backgroundColor: '#1e293b', borderColor: '#334155' }} />
+                                                <Area type="monotone" dataKey="value" stroke="#ec4899" fillOpacity={1} fill="url(#colorGrowth)" />
+                                            </AreaChart>
+                                        </ResponsiveContainer>
+                                    </div>
+                                    <div className="flex justify-between mt-4 text-xs text-slate-400 px-4">
+                                        <span>2023: 爆发元年 (373.9亿)</span>
+                                        <span>2027(E): 破千亿大关</span>
+                                    </div>
+                                </div>
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    {strategyComparison.map((item, idx) => (
+                                        <div key={idx} className={`rounded-xl p-6 border relative overflow-hidden ${item.color === 'green' ? 'bg-green-900/20 border-green-500/30' : 'bg-pink-900/20 border-pink-500/30'}`}>
+                                            <div className={`absolute top-0 right-0 p-4 opacity-10 ${item.color === 'green' ? 'text-green-500' : 'text-pink-500'}`}><item.icon size={100} /></div>
+                                            <h3 className={`text-xl font-bold mb-4 ${item.color === 'green' ? 'text-green-400' : 'text-pink-400'}`}>{item.type}</h3>
+                                            <div className="space-y-4 relative z-10">
+                                                <div className="flex justify-between items-center border-b border-white/10 pb-2">
+                                                    <span className="text-slate-400 text-sm">核心逻辑</span>
+                                                    <span className="text-white font-bold">{item.keyword}</span>
+                                                </div>
+                                                <div className="flex justify-between items-center border-b border-white/10 pb-2">
+                                                    <span className="text-slate-400 text-sm">目标用户</span>
+                                                    <span className="text-white text-right text-sm">{item.user}</span>
+                                                </div>
+                                                <div className="flex justify-between items-center border-b border-white/10 pb-2">
+                                                    <span className="text-slate-400 text-sm">商业模式</span>
+                                                    <span className="text-white text-sm">{item.model}</span>
+                                                </div>
+                                                <div className="flex justify-between items-center">
+                                                    <span className="text-slate-400 text-sm">致胜关键</span>
+                                                    <span className={`font-bold ${item.color === 'green' ? 'text-green-300' : 'text-pink-300'}`}>{item.key}</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                                <div className="mt-8 pt-8 border-t border-slate-700">
+                                    <SectionTitle title="IP 全链路开发战略：短剧孵化 + 中剧升维" icon={GitMerge} />
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 lg:gap-8 items-center relative">
+                                        <div className="hidden md:block absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10 bg-slate-900 p-2 rounded-full border border-slate-600">
+                                            <ArrowRight size={24} className="text-slate-400" />
+                                        </div>
+                                        {ipSynergyStrategies.map((item, idx) => (
+                                            <div key={idx} className={`p-6 rounded-xl border flex flex-col h-full relative ${item.color === 'pink' ? 'bg-pink-900/10 border-pink-500/30' : 'bg-emerald-900/10 border-emerald-500/30'}`}>
+                                                <div className="flex justify-between items-start mb-4">
+                                                    <div className={`p-3 rounded-full bg-black/20 ${item.color === 'pink' ? 'text-pink-400' : 'text-emerald-400'}`}><item.icon size={32} /></div>
+                                                    <span className="text-xs font-mono opacity-50 uppercase">{item.stage}</span>
+                                                </div>
+                                                <h3 className={`text-2xl font-bold mb-2 ${item.color === 'pink' ? 'text-pink-400' : 'text-emerald-400'}`}>{item.mode}</h3>
+                                                <div className="inline-block px-3 py-1 rounded-md text-xs font-bold bg-black/20 mb-4 self-start border border-white/10">{item.benefit}</div>
+                                                <p className="text-sm text-slate-300 leading-relaxed">{item.desc}</p>
+                                                {item.arrow && <div className="md:hidden flex justify-center mt-6 -mb-2"><ArrowDownRight size={24} className="text-slate-500" /></div>}
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                                <div className="mt-8 bg-slate-800 p-6 rounded-xl border border-slate-700">
+                                    <h4 className="text-white font-bold mb-4 flex items-center gap-2"><Scale size={20} className="text-blue-400"/> 宏观环境利好因素</h4>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <div className="bg-slate-900/50 p-4 rounded-lg border-l-4 border-blue-500">
+                                            <div className="text-blue-400 font-bold mb-1 flex items-center"><ShieldCheck size={16} className="mr-2"/> 政策导向：减量提质</div>
+                                            <p className="text-xs text-slate-300">广电总局严控“注水剧”，鼓励精品创作。这直接利好制作精良的<strong>中剧（12-24集）</strong>和<strong>精品微短剧</strong>，劣币驱逐良币时代终结。</p>
+                                        </div>
+                                        <div className="bg-slate-900/50 p-4 rounded-lg border-l-4 border-purple-500">
+                                            <div className="text-purple-400 font-bold mb-1 flex items-center"><TrendingDown size={16} className="mr-2"/> 市场趋势：碎片化红利</div>
+                                            <p className="text-xs text-slate-300">观众注意力持续碎片化，为<strong>1-5分钟微短剧</strong>创造了天然消费场景（通勤、等待）。“时间缝隙”成为新的增量市场。</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* --- 12. AI Consultant Tab --- */}
+                        {activeTab === 'ai' && <AIConsultant />}
+
+                    </main>
+
+                    {/* Footer */}
+                    <footer className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 text-center text-slate-500 text-sm">
+                        <p>© 2025 影视行业数据分析中心 | 基于上传文档生成</p>
+                    </footer>
+                </div>
+            );
+        }
+
+        const root = createRoot(document.getElementById('root'));
+        root.render(React.createElement(IndustryReport2025));
+    </script>
+</body>
+</html>
